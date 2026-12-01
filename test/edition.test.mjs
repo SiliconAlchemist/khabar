@@ -51,12 +51,16 @@ test('an active newsroom serves a newly published story and later corrections', 
     assert.equal(initial[0].id, 'delhi-air');
     assert.ok(!('body' in initial[0]) && !('timeline' in initial[0]));
     const lead = await json('/api/stories/delhi-air');
-    const eighth = { ...lead, id: 'edition-test', body: ['A searchable test phrase.'] };
+    const { availability, ...original } = lead;
+    assert.deepEqual(initial[0].availability, availability);
+    const eighth = { ...original, id: 'edition-test', body: ['A searchable test phrase.'] };
     publish(eighth);
     const published = (await json('/api/feed')).stories;
     assert.equal(published.length, 8);
     assert.equal(published[0].id, eighth.id);
-    assert.deepEqual(await json('/api/stories/edition-test'), eighth);
+    assert.deepEqual(await json('/api/stories/edition-test'), {
+      ...eighth, availability: {...availability, memberPostCount: 0, hasTimeline: false, hasPerspectives: false}
+    });
     assert.deepEqual((await json('/api/feed?q=SEARCHABLE%20test')).stories.map(s => s.id), [eighth.id]);
     assert.ok((await json('/api/feed?q=stubble')).stories.some(s => s.id === 'delhi-air'));
     publish({ ...lead, title: 'Corrected headline' });

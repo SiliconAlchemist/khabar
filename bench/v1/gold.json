@@ -1,0 +1,448 @@
+[
+  {
+    "id": "r01",
+    "story": "Delhi",
+    "development": "Delhi-stage4",
+    "split": "dev",
+    "events": [
+      {
+        "date": "2024-11-17",
+        "terms": [
+          "stage"
+        ],
+        "passages": [
+          "r01:0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r02",
+    "story": "Delhi",
+    "development": "Delhi-clarification",
+    "split": "dev",
+    "events": [
+      {
+        "date": "2024-11-28",
+        "terms": [
+          "clarif"
+        ],
+        "passages": [
+          "r02:0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r03",
+    "story": "Delhi",
+    "development": "Delhi-stage4",
+    "split": "dev",
+    "events": [
+      {
+        "date": "2024-11-30",
+        "terms": [
+          "continu"
+        ],
+        "passages": [
+          "r03:0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r04",
+    "story": "Delhi",
+    "development": "Delhi-stage4",
+    "split": "dev",
+    "events": [
+      {
+        "date": "2024-11-17",
+        "terms": [
+          "stage"
+        ],
+        "passages": [
+          "r04:0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r05",
+    "story": "Bonds",
+    "development": "Bonds-ruling",
+    "split": "dev",
+    "events": [
+      {
+        "date": "2024-02-15",
+        "terms": [
+          "unconstitution"
+        ],
+        "passages": [
+          "r05:0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r06",
+    "story": "Bonds",
+    "development": "Bonds-deadline",
+    "split": "dev",
+    "events": [
+      {
+        "date": "2024-03-11",
+        "terms": [
+          "disclos"
+        ],
+        "passages": [
+          "r06:0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r07",
+    "story": "Bonds",
+    "development": "Bonds-disclosure",
+    "split": "dev",
+    "events": [
+      {
+        "date": "2024-03-14",
+        "terms": [
+          "upload"
+        ],
+        "passages": [
+          "r07:0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r08",
+    "story": "Bonds",
+    "development": "Bonds-additional",
+    "split": "dev",
+    "events": [
+      {
+        "date": "2024-03-21",
+        "terms": [
+          "redemption"
+        ],
+        "passages": [
+          "r08:0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r09",
+    "story": "Delimitation",
+    "development": "Delimitation-april-vote",
+    "split": "locked",
+    "events": [
+      {
+        "date": "2026-04-17",
+        "terms": [
+          "vote"
+        ],
+        "passages": [
+          "r09:0"
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "claim": "r09:0",
+        "verdict": "unconfirmed",
+        "sets": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r10",
+    "story": "Delimitation",
+    "development": "Delimitation-withdrawal",
+    "split": "locked",
+    "events": [
+      {
+        "date": "2026-11-30",
+        "terms": [
+          "withdraw"
+        ],
+        "passages": [
+          "r10:0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r11",
+    "story": "Delimitation",
+    "development": "Delimitation-nov-introduction",
+    "split": "locked",
+    "events": [
+      {
+        "date": "2026-11-30",
+        "terms": [
+          "introduc"
+        ],
+        "passages": [
+          "r11:0"
+        ]
+      }
+    ],
+    "angles": [
+      {
+        "passages": [
+          "r11:0"
+        ],
+        "speaker": [
+          "PRS",
+          "report"
+        ],
+        "target": [
+          "bill",
+          "introduction",
+          "delimitation"
+        ],
+        "terms": [
+          "procedure",
+          "legislat",
+          "introduc"
+        ],
+        "stance": "unstated"
+      }
+    ],
+    "checks": [
+      {
+        "claim": "r11:0",
+        "verdict": "unconfirmed",
+        "sets": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r12",
+    "story": "Delimitation",
+    "development": "Delimitation-nov-debate",
+    "split": "locked",
+    "events": [],
+    "angles": [
+      {
+        "passages": [
+          "r12:0"
+        ],
+        "speaker": [
+          "Akhilesh"
+        ],
+        "target": [
+          "proposal",
+          "bill",
+          "package",
+          "delimitation"
+        ],
+        "terms": [
+          "intent",
+          "objection",
+          "scrutiny"
+        ],
+        "stance": "against"
+      }
+    ]
+  },
+  {
+    "id": "r13",
+    "story": "Delimitation",
+    "development": "Delimitation-nov-debate",
+    "split": "locked",
+    "events": [],
+    "angles": [
+      {
+        "passages": [
+          "r13:0"
+        ],
+        "speaker": [
+          "Amit Shah"
+        ],
+        "target": [
+          "proposal",
+          "bill",
+          "package",
+          "delimitation"
+        ],
+        "terms": [
+          "independence",
+          "commission",
+          "autonomy"
+        ],
+        "stance": "for"
+      }
+    ]
+  },
+  {
+    "id": "r14",
+    "story": "Chandrayaan",
+    "development": "Chandrayaan-launch",
+    "split": "locked",
+    "events": [
+      {
+        "date": "2023-07-14",
+        "terms": [
+          "launch"
+        ],
+        "passages": [
+          "r14:0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r15",
+    "story": "Chandrayaan",
+    "development": "Chandrayaan-landing",
+    "split": "locked",
+    "events": [
+      {
+        "date": "2023-08-23",
+        "terms": [
+          "land"
+        ],
+        "passages": [
+          "r15:0"
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "claim": "r15:0",
+        "verdict": "unconfirmed",
+        "sets": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r16",
+    "story": "Chandrayaan",
+    "development": "Chandrayaan-orbit",
+    "split": "locked",
+    "events": [
+      {
+        "date": "2023-12-04",
+        "terms": [
+          "orbit"
+        ],
+        "passages": [
+          "r16:0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r17",
+    "story": "Chandrayaan",
+    "development": "Chandrayaan-orbit",
+    "split": "locked",
+    "events": []
+  },
+  {
+    "id": "r18",
+    "story": "Manhattan",
+    "development": "Manhattan-launch",
+    "split": "locked",
+    "events": [
+      {
+        "date": "2025-01-05",
+        "terms": [
+          "toll"
+        ],
+        "passages": [
+          "r18:0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r19",
+    "story": "Manhattan",
+    "development": "Manhattan-q1",
+    "split": "locked",
+    "events": [],
+    "checks": [
+      {
+        "claim": "r19:0",
+        "verdict": "unconfirmed",
+        "sets": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r20",
+    "story": "Manhattan",
+    "development": "Manhattan-april",
+    "split": "locked",
+    "events": []
+  },
+  {
+    "id": "r21",
+    "story": "Manhattan",
+    "development": "Manhattan-launch",
+    "split": "locked",
+    "events": [
+      {
+        "date": "2025-01-05",
+        "terms": [
+          "toll"
+        ],
+        "passages": [
+          "r21:0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r22",
+    "story": "Reef",
+    "development": "Reef-2025",
+    "split": "locked",
+    "events": []
+  },
+  {
+    "id": "r23",
+    "story": "Reef",
+    "development": "Reef-2025",
+    "split": "locked",
+    "events": []
+  },
+  {
+    "id": "r24",
+    "story": "Reef",
+    "development": "Reef-2026",
+    "split": "locked",
+    "events": [],
+    "checks": [
+      {
+        "claim": "r24:0",
+        "verdict": "unconfirmed",
+        "sets": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r25",
+    "story": "Reef",
+    "development": "Reef-2026",
+    "split": "locked",
+    "events": []
+  }
+]

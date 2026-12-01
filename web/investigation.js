@@ -1,10 +1,14 @@
+import { offersView, perspectiveGroups, timelineEvents } from './investigation-content.js';
+
 const views = {
   timeline: ['Timeline', 'clock'],
   perspectives: ['Perspectives', 'branches'],
-  sources: ['Source material', 'folder']
+  sources: ['Source material', 'folder'],
+  'fact-checks': ['Fact checks', 'check']
 };
 
 const paths = {
+  check: '<path d="M5 3h12l3 3v15H5zM8 12l3 3 6-7"/>',
   back: '<path d="m14 6-6 6 6 6"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 6.5v5.7l3.5 2"/>',
   branches: '<circle cx="5.5" cy="12" r="2.5"/><circle cx="18" cy="5.5" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8 11 7.7-4.3M8 13l7.7 4.3"/>',
@@ -22,6 +26,7 @@ const icon = name => `<svg class="ix-icon" viewBox="0 0 24 24" fill="none" strok
 const storyLink = (story, view) => `#story/${encodeURIComponent(story.id)}/${view}`;
 
 function sourceLink(value, label) {
+  if (typeof value==='string' && /^#story\/[a-z0-9-]+\/post$/.test(value)) return `<a class="ix-original" href="${escape(value)}">${escape(label)}</a>`;
   try {
     const url = new URL(value);
     if (!['http:', 'https:'].includes(url.protocol)) return '';
@@ -44,7 +49,7 @@ function picker(attribute, label, options) {
 }
 
 function timeline(story) {
-  const events = [...(story.timeline || [])].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const events = timelineEvents(story.timeline);
   if (!events.length) return '<p class="ix-empty">Dated reporting will appear here as this story develops.</p>';
   return `<div class="ix-tools"><span class="ix-count">${events.length} ${events.length === 1 ? 'event' : 'events'}</span>
     ${picker('data-ix-order', 'Timeline order', [['asc', 'Oldest first'], ['desc', 'Newest first']])}</div>
@@ -65,18 +70,13 @@ function groupColor(value, index) {
 }
 
 function perspectives(story) {
-  const groups = new Map();
-  for (const view of story.perspectives || []) {
-    const label = view.label || 'Reporting';
-    if (!groups.has(label)) groups.set(label, []);
-    groups.get(label).push(view);
-  }
-  if (!groups.size) return '<p class="ix-empty">Additional reporting angles will appear here as coverage grows.</p>';
-  const count = groups.size === 1 ? '1 reporting angle' : `${groups.size} reporting angles`;
+  const groups = perspectiveGroups(story.perspectives);
+  if (!groups.length) return '<p class="ix-empty">Additional reporting angles will appear here as coverage grows.</p>';
+  const count = groups.length === 1 ? '1 reporting angle' : `${groups.length} reporting angles`;
   return `<div class="ix-tools"><span class="ix-count">${count}</span><span class="ix-hint">Select a report to explore</span></div>
     <div class="ix-map" role="group" aria-label="Map of reporting angles">
       <div class="ix-root"><span>${escape(story.shortTitle || story.title)}</span></div>
-      <ul class="ix-clusters">${[...groups.entries()].map(([label, entries], i) => `
+      <ul class="ix-clusters">${groups.map(({label, entries}, i) => `
         <li class="ix-cluster" style="--ix-theme:${groupColor(entries[0].color, i)}">
           <h2 class="ix-label"><i aria-hidden="true"></i>${escape(label)}</h2>
           <div class="ix-reports">${entries.map(entry => `<details class="ix-report">
@@ -103,15 +103,45 @@ function sources(story) {
     }).join('')}</ul>`;
 }
 
+export function factChecks(story) {
+  const checks = story.assessments ?? [];
+  if (!checks.length) {
+    const message=story.editorial ? 'The local editor found no checkable claim in the passages it reviewed.' :
+      story.editorialStatus==='metadata_only' ? 'Checks need article text or a transcript cleared for excerpts.' :
+      story.editorialStatus==='pending' ? 'The source text is available for the next local editor run.' :
+      'Khabar has not published a fact check for this story yet.';
+    return '<p class="ix-empty">'+message+'</p>';
+  }
+  const citations = new Map((story.citations ?? []).map(c => [c.id, c]));
+  const verdicts = {
+    supported: 'Supported by the evidence', contradicted: 'Contradicted by the evidence',
+    mixed: 'Mixed evidence', no_independent_evidence: 'No independent evidence found in the search',
+    unconfirmed: 'Unconfirmed in the available source collection', incomplete: 'Evidence search incomplete'
+  };
+  function citation(id, label) {
+    const item = citations.get(id);
+    if (!item) return '';
+    const page=Number.isInteger(item.locator?.page)?item.locator.page:null;
+    const href=page?item.url.split('#')[0]+'#page='+page:item.url;
+    return `<blockquote><p>${escape(item.quote)}</p><footer>${sourceLink(href, label + ' · ' + item.origin + (page?' · page '+page:''))}</footer></blockquote>`;
+  }
+  const provenance=story.editorial?.automated ? '<p class="ix-hint">Automated assessment · '+escape(story.editorial.model)+'</p>' : '';
+  return provenance+checks.map(a => `<section class="ix-card-body"><h2>${escape(a.claim)}</h2><p>${escape(verdicts[a.verdict] ?? a.verdict)}</p>
+    ${citation(a.claimCitation, 'Original claim')}${[...new Set(a.evidence ?? [])].filter(id => id !== a.claimCitation).map(id => citation(id, 'Evidence')).join('')}</section>`).join('');
+}
+
 export function renderInvestigation(story, view) {
   if (!Object.hasOwn(views, view)) return '';
-  const body = { timeline, perspectives, sources }[view];
+  const body = { timeline, perspectives, sources, 'fact-checks': factChecks }[view];
   return `<section class="ix" aria-labelledby="ix-title">
     <div class="ix-heading"><a href="${storyLink(story, 'post')}" class="ix-back">${icon('back')} Back to story</a>
       <h1 id="ix-title">${views[view][0]}</h1><p class="ix-subtitle">${escape(story.title)}</p></div>
-    <nav class="ix-tabs" aria-label="Story investigation">${Object.entries(views).map(([key, [label, glyph]]) =>
+    <nav class="ix-tabs" aria-label="Story investigation">${Object.entries(views).filter(([key]) => offersView(story.availability, key)).map(([key, [label, glyph]]) =>
       `<a href="${storyLink(story, key)}"${key === view ? ' aria-current="page"' : ''}>${icon(glyph)}${label}</a>`).join('')}</nav>
-    ${body(story)}</section>`;
+    ${story.coverage ? `<p class="ix-subtitle">From the Khabar investigation <a class="text-link" href="${storyLink(story.coverage, view)}">${escape(story.coverage.title)}</a></p>` : ''}
+    ${story.editorial ? `<p class="ix-subtitle">Local AI editor · ${escape(story.editorial.model)}. Automated checks compare passages in Khabar’s source collection.</p>` : ''}
+    ${body(story)}
+    ${view === 'sources' && story.item ? sourceLink(story.url, 'Open original report') : ''}</section>`;
 }
 
 if (typeof document !== 'undefined') document.addEventListener('change', event => {

@@ -1,10 +1,14 @@
-import { renderInvestigation } from './investigation.js';
+import { renderInvestigation, factChecks } from './investigation.js';
 import { mountAnalysis } from './source-analysis.js';
 import { icon } from './icons.js';
+import { wirePanel, sourceArticle, playSource, sourceCard, investigatedSource } from './source-wire.js';
+import { creatorPage } from './creator.js';
+import { offersView } from './investigation-content.js';
 
 const main = document.getElementById('main');
 const dialog = document.getElementById('reader-dialog');
 let stories = [];
+let wireItems = [], wireArticle;
 const byId = new Map();
 let navigation = 0;
 let searchRequest = 0;
@@ -22,9 +26,18 @@ function readState() {
   } catch { return freshState(); }
 }
 let state = readState();
-let activeDesk = '';
+const feedScroll = new Map();
+const feedCounts = new Map();
+let feedObserver;
+const homeRoutes = new Set(['home','front','watch','read']);
+const feedFilters = [['timeline','Has timeline'], ['perspectives','Has perspectives']];
+history.scrollRestoration = 'manual';
 let noticeTimer;
 let currentRoute = '';
+let currentFeedKey;
+let restoreFilterFocus;
+let returnFeed = 'home';
+let articleReturn = 'home';
 const failedPhotos = new Set();
 function persist() {
   try { localStorage.setItem(storageKey, JSON.stringify(state)); }
@@ -64,6 +77,7 @@ function selectedPhoto(story) {
 }
 function img(story, lazy = true) {
   const photo = selectedPhoto(story);
+  if (!photo && !story.image) return `<span class="source-monogram" aria-hidden="true">${esc(story.publisher?.slice(0,1))}</span>`;
   return `<img src="${esc(photo?.url || story.image)}" alt="${esc(photo?.caption || story.caption || story.shortTitle || story.title)}" ${photo ? `data-photo-id="${esc(story.id)}"` : ''} ${lazy ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">`;
 }
 function caption(story) {
@@ -77,33 +91,44 @@ function navLink(href, label, selected, glyph = '') {
   return `<a href="#${href}" ${selected ? 'aria-current="page"' : ''}>${glyph ? icon(glyph) : ''}<span>${esc(label)}</span></a>`;
 }
 function renderHeader(route) {
-  const home = ['front', 'watch', 'story'].includes(route);
+  const home = homeRoutes.has(route) || route === 'story';
   document.getElementById('masthead').innerHTML = `<div class="header-inner">
-    <a href="#front" class="wordmark" aria-label="Khabar front page">khabar<span>.</span></a>
+    <a href="#home" class="wordmark" aria-label="Khabar home">khabar<span>.</span></a>
     <nav class="desktop-nav" aria-label="Main navigation">
-      ${navLink('front', 'Front page', home)}${navLink('saved', 'Saved', route === 'saved')}${navLink('activity', 'Activity', route === 'activity')}
+      ${navLink('home', 'Home', home)}${navLink('wire/read', 'Sources', route === 'wire' || route === 'article')}${navLink('saved', 'Saved', route === 'saved')}${navLink('activity', 'Activity', route === 'activity')}
     </nav>
     <div class="header-tools"><a class="head-search" href="#search" aria-label="Search stories">${icon('search')}<span>Search</span><kbd>/</kbd></a>
     <button class="profile" type="button" data-act="profile" aria-label="Open reader menu">${icon('user')}</button></div></div>`;
   document.getElementById('mobile-nav').innerHTML = [
-    navLink('front','Home',home,'home'), navLink('search','Search',route === 'search','search'),
+    navLink('home','Home',home,'home'), navLink('search','Search',route === 'search','search'),
     navLink('saved','Saved',route === 'saved','bookmark'), navLink('activity','Activity',route === 'activity','activity')
   ].join('');
 }
 function actionButton(action, glyph, label, id, pressed = null) {
-  return `<button type="button" class="icon-btn" data-act="${action}" data-id="${esc(id)}" aria-label="${esc(label)}" title="${esc(label)}" ${pressed === null ? '' : `aria-pressed="${pressed}"`}>${icon(glyph)}</button>`;
+  const text = {like:'Like',comment:'Comment',save:'Save',share:'Share'}[action];
+  return `<button type="button" class="icon-btn" data-act="${action}" data-id="${esc(id)}" aria-label="${esc(label)}" title="${esc(label)}" ${pressed === null ? '' : `aria-pressed="${pressed}"`}>${icon(glyph)}<span>${text}</span></button>`;
 }
 function storyActions(story) {
   const saved = state.saved.includes(story.id), liked = state.liked.includes(story.id);
   return `<div class="story-actions" aria-label="Reader actions">
     ${actionButton('like','heart',liked ? 'Remove like' : 'Like story',story.id,liked)}
-    ${actionButton('comment','comment','Open your notes',story.id)}
+    ${actionButton('comment','comment','Open private comments',story.id)}
     ${actionButton('save','bookmark',saved ? 'Remove saved story' : 'Save story',story.id,saved)}
     ${actionButton('share','share','Share story link',story.id)}
   </div>`;
 }
 function investigationLinks(story) {
-  return `<nav class="explore-links" aria-label="Explore this story">${[['timeline','Timeline'],['perspectives','Perspectives'],['sources','Sources']].map(([view,label]) => `<a href="${storyLink(story,view)}">${icon(view)}<span>${label}</span></a>`).join('')}</nav>`;
+  const links = [
+    ['timeline', 'Timeline', story.availability?.timelineEventCount, 'events'],
+    ['perspectives', 'Perspectives', story.availability?.perspectiveAngleCount, 'angles']
+  ].filter(([view]) => offersView(story.availability, view));
+  return links.length ? `<nav class="investigation-links" aria-label="Available investigations">${links.map(([view,label,count,unit]) =>
+    `<a href="${storyLink(story,view)}">${icon(view === 'timeline' ? 'clock' : view)}<span>${label} · ${count} ${unit}</span></a>`).join('')}</nav>` : '';
+}
+function postTools(story) {
+  return `<div class="post-tools"><nav class="explore-links" aria-label="Story sources and checks">
+    ${[['sources','Sources'],['fact-checks','Fact checks']].map(([view,label]) =>
+      `<a href="${storyLink(story,view)}">${icon(view)}<span>${label}</span></a>`).join('')}</nav>${storyActions(story)}</div>`;
 }
 function byline(story) {
   return `<div class="byline"><span>Source · ${esc(story.publisher)}</span><i></i><time datetime="${esc(story.date)}">${formattedDate(story.date)}</time></div>`;
@@ -113,6 +138,7 @@ function videoPlayer(story) {
   const input = new URL(story.video.url);
   if (/\.(mp4|webm|ogv)$/i.test(input.pathname)) return { type: 'native', url: input.href };
   const host = input.hostname.replace(/^www\./,'');
+  if (host === 'instagram.com' && /^\/reel\/[\w-]+\/?$/.test(input.pathname)) return {type:'instagram'};
   let id;
   if (host === 'youtu.be') id = input.pathname.slice(1);
   if (['youtube.com','m.youtube.com','youtube-nocookie.com'].includes(host)) {
@@ -129,89 +155,152 @@ function watchLink(story) {
     ? `<button type="button" class="watch-link" data-act="video" data-id="${esc(story.id)}">${icon('play')}${label}</button>`
     : `<a class="watch-link" href="${url}" target="_blank" rel="noopener noreferrer">${icon('play')}${label}${icon('external')}</a>`;
 }
-function openVideo(story) {
+async function openVideo(story) {
   const player = videoPlayer(story);
   if (!player) return;
-  const embed = player.type === 'youtube'
+  if (player.type === 'instagram') {
+    try {
+      const response = await fetch('/api/stories/' + encodeURIComponent(story.id) + '/instagram');
+      if (!response.ok) throw new Error('Unavailable');
+      player.url = (await response.json()).embedUrl;
+    } catch {
+      openDialog(story.title,'<p>This Reel is currently unavailable.</p><a class="text-link" target="_blank" rel="noopener noreferrer" href="'+external(story.video.url)+'">Open on Instagram</a>');
+      return;
+    }
+  }
+  const embed = player.type !== 'native'
     ? `<iframe class="video-player" title="${esc(story.video.label || story.title)}" src="${esc(player.url)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`
     : `<video class="video-player" src="${esc(player.url)}" controls autoplay playsinline></video>`;
   openDialog(story.video.label || 'Watch the report',embed + `<a class="text-link" href="${external(story.video.url)}" target="_blank" rel="noopener noreferrer">Open original video ${icon('external')}</a>`);
-}
-function leadStory(story, mode) {
-  return `<article class="lead-story">
-    <div class="lead-image"><a href="${storyLink(story)}" aria-label="Read ${esc(story.title)}">${img(story,false)}</a>
-      <span class="photo-label"><i></i>Lead story</span></div>
-    <div class="lead-text">${sectionLine(story)}
-      <h2><a href="${storyLink(story)}">${esc(story.title)}</a></h2>
-      <p class="lead-summary">${esc(story.summary)}</p>
-      ${byline(story)}
-    </div>
-    <div class="lead-tools">${mode === 'watch' ? watchLink(story) : investigationLinks(story)}${storyActions(story)}</div>
-  </article>`;
-}
-function railStory(story, mode) {
-  return `<article class="rail-story">
-    <div>${sectionLine(story)}<h3><a href="${storyLink(story)}">${esc(story.shortTitle || story.title)}</a></h3>
-    <div class="rail-byline">${esc(story.publisher)}</div>${mode === 'watch' ? watchLink(story) : ''}</div>
-    <a class="rail-photo" href="${storyLink(story)}" tabindex="-1" aria-hidden="true">${img(story)}</a></article>`;
-}
-function leadPerspectives(story) {
-  const themes = new Map();
-  for (const entry of story.themes || []) {
-    if (entry.label && !themes.has(entry.label)) themes.set(entry.label,entry.color);
-  }
-  if (themes.size < 2) return '';
-  return `<a class="perspective-preview" href="${storyLink(story,'perspectives')}">
-    <span class="preview-label">${icon('perspectives')} Perspectives on the lead</span>
-    <span class="preview-branches">${[...themes].slice(0,3).map(([label,color],i) => `<span class="preview-branch variant-${i}" ${/^#(?:[a-f\d]{3}|[a-f\d]{6})$/i.test(color || '') ? `style="--branch:${color}"` : ''}>${esc(label)}</span>`).join('')}</span>
-    </a>`;
 }
 function storyCard(story, mode) {
   return `<article class="story-card">
     <a class="card-photo" href="${storyLink(story)}" tabindex="-1" aria-hidden="true">${img(story)}</a>
     <div class="card-copy">${sectionLine(story)}<h3><a href="${storyLink(story)}">${esc(story.title)}</a></h3>
-    <p>${esc(story.summary)}</p>${byline(story)}
-    ${mode === 'watch' ? watchLink(story) : ''}${storyActions(story)}</div></article>`;
-}
-function modeTabs(watch) {
-  return `<nav class="mode-tabs" aria-label="Story format">${navLink('front','Read',!watch,'read')}${navLink('watch','Watch',watch,'play')}</nav>`;
+    ${investigationLinks(story)}<p>${esc(story.summary)}</p>${byline(story)}
+    ${mode === 'watch' ? watchLink(story) : ''}${postTools(story)}</div></article>`;
 }
 function emptyMessage(title, description, action = true) {
-  return `<div class="empty-state"><h2>${esc(title)}</h2><p>${esc(description)}</p>${action ? '<a class="text-link" href="#front">Browse the front page</a>' : ''}</div>`;
+  return `<div class="empty-state"><h2>${esc(title)}</h2><p>${esc(description)}</p>${action ? '<a class="text-link" href="#home">Browse the feed</a>' : ''}</div>`;
 }
-function renderFeed(watch) {
-  const eligible = watch ? stories.filter(story => external(story.video?.url)) : stories;
-  const desks = [...new Set(eligible.map(story => story.section).filter(Boolean))];
-  if (!desks.includes(activeDesk)) activeDesk = '';
-  const filtered = activeDesk ? eligible.filter(story => story.section === activeDesk) : eligible;
-  const [lead, ...rest] = filtered;
-  const newest = eligible.map(story => story.date).filter(Boolean).sort().at(-1);
-  const edition = newest ? formattedDate(newest, {weekday:'long',day:'numeric',month:'long',year:'numeric'}) : '';
-  const asideStories = rest.slice(0,3);
-  const more = rest.slice(3);
-  main.innerHTML = `<section class="edition-head" aria-labelledby="edition-heading">
-    <div><div class="edition-date"><span class="edition-rule"></span>${esc(edition)}</div>
-      <h1 id="edition-heading">The <em>Front Page</em><span class="title-period">.</span></h1></div>
-    ${modeTabs(watch)}</section>
-    ${desks.length > 1 ? `<div class="desk-filter" role="group" aria-label="Filter by desk"><button type="button" data-desk="" aria-pressed="${!activeDesk}">All stories</button>${desks.map(desk => `<button type="button" data-desk="${esc(desk)}" aria-pressed="${activeDesk === desk}">${esc(desk)}</button>`).join('')}</div>` : ''}
-    ${lead ? `<div class="front-grid ${!asideStories.length ? 'single-story' : ''}">
-      ${leadStory(lead,watch ? 'watch':'read')}
-      ${asideStories.length ? `<aside class="briefing"><div class="section-title"><h2>The Briefing</h2><span class="desk-rule"></span></div>${asideStories.map(story => railStory(story,watch ? 'watch':'read')).join('')}${leadPerspectives(lead)}</aside>` : ''}
-    </div>` : emptyMessage('No video reports yet','The reading edition has the available briefings.')}
-    ${more.length ? `<section class="more-section" aria-label="More coverage"><div class="section-title"><h2>More coverage</h2><span class="desk-rule"></span></div><div class="card-grid">${more.map(story => storyCard(story,watch ? 'watch':'read')).join('')}</div></section>` : ''}`;
+function feedKey(mode, params) {
+  const filters = feedFilters.filter(([view]) => params.get(view) === '1').map(([view]) => view + '=1');
+  return (mode === 'front' ? 'home' : mode) + (filters.length ? '?' + filters.join('&') : '');
+}
+function renderFeed(mode, params) {
+  feedObserver?.disconnect();
+  const key = feedKey(mode, params);
+  const selected = feedFilters.filter(([view]) => params.get(view) === '1');
+  const edition = stories.map(story => ({
+    story, title:story.title, publisher:story.publisher, desk:story.section, url:story.url,
+    format:mode !== 'read' && story.video?.url ? 'watch' : 'read', publishedAt:story.date,
+    image:story.photo ?? {url:story.image, alt:story.caption, credit:story.credit}
+  }));
+  const used = new Set();
+  const groups = new Map();
+  const eligible = edition.filter(item => mode === 'home' || item.format === mode);
+  const editionUrls = new Set(eligible.map(item => item.url));
+  const candidates = eligible.concat(wireItems.filter(item => !editionUrls.has(item.url) &&
+    item.format !== 'material' && (mode === 'home' || item.format === mode)));
+  const timestamp = item => Date.parse(item.publishedAt) || item.discoveredAt || 0;
+  candidates.sort((a,b) => timestamp(b) - timestamp(a));
+  for (const item of candidates) {
+    if (!selected.every(([view]) => offersView((item.story ?? item).availability, view))) continue;
+    if (used.has(item.url)) continue;
+    used.add(item.url);
+    const bucket = groups.get(item.publisher) ?? [];
+    bucket.push(item);
+    groups.set(item.publisher,bucket);
+  }
+  // Mix publishers across the stream, keeping the newest report first within each publisher.
+  const items = [];
+  while (groups.size) {
+    for (const [publisher, bucket] of groups) {
+      items.push(bucket.shift());
+      if (!bucket.length) groups.delete(publisher);
+    }
+  }
+  main.innerHTML = `<section class="home-stream" aria-label="Home feed">
+    <header class="feed-nav"><h1>Home</h1><nav aria-label="Feed format">
+      ${navLink(feedKey('home',params),'All',mode==='home')}${navLink(feedKey('watch',params),'Watch',mode==='watch')}${navLink(feedKey('read',params),'Read',mode==='read')}${navLink('investigations','Investigations',false)}
+    </nav><div class="feed-filters" role="group" aria-label="Filter by investigation">
+      ${feedFilters.map(([view,label]) => `<button type="button" data-act="filter-feed" data-view="${view}" aria-pressed="${params.get(view) === '1'}">${label}</button>`).join('')}
+    </div></header>
+    ${items.length ? '<button class="feed-more text-link" type="button">Load more stories</button>' :
+      selected.length ? `<div class="empty-state"><h2>No matching reports</h2><p>Try changing the investigation filters.</p><a class="text-link" href="#${mode}">Clear filters</a></div>`
+        : emptyMessage('No reports yet','New reports will appear here.',false)}</section>`;
+  const more = main.querySelector('.feed-more');
+  if (!more) return;
+  let shown = 0;
+  function append(count) {
+    const end = Math.min(shown + count, items.length);
+    more.insertAdjacentHTML('beforebegin', items.slice(shown,end).map((item,i) => feedPost(item,shown+i)).join(''));
+    shown = end;
+    feedCounts.set(key, shown);
+    if (shown === items.length) {
+      feedObserver?.disconnect();
+      more.remove();
+    }
+  }
+  append(feedCounts.get(key) || 16);
+  if (!more.isConnected) return;
+  more.addEventListener('click', () => append(16));
+  if ('IntersectionObserver' in window) {
+    feedObserver = new IntersectionObserver(entries => {
+      if (more.isConnected && entries.some(entry => entry.isIntersecting)) append(16);
+    }, {rootMargin:'500px'});
+    feedObserver.observe(more);
+  }
+}
+
+function instagramFrame(url,title) {
+  return `<div class="ig-frame"><iframe loading="lazy" src="${external(url)}embed/" title="${esc(title)}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>`;
+}
+
+function feedPost(item,index,detail=false) {
+  const {story,image,publisher,title} = item;
+  const card = story || sourceCard(item);
+  const watch = item.format === 'watch';
+  const link = detail ? external(item.url) : storyLink(card);
+  const attrs = link.startsWith('#') ? '' : ' target="_blank" rel="noopener noreferrer"';
+  const play = story ? 'data-act="video" data-id="'+esc(story.id)+'"' : 'data-source-play="'+esc(item.url)+'"';
+  const playable = watch && (!story || videoPlayer(story));
+  const frameLink = story && watch ? external(story.video.url) : link;
+  const frame = playable ? '<button class="post-frame" type="button" '+play+' aria-label="Play '+esc(title)+'">' :
+    '<a class="post-frame" href="'+frameLink+'"'+(frameLink.startsWith('#') ? '' : ' target="_blank" rel="noopener noreferrer"')+' aria-label="'+esc(title)+'">';
+  const initials = (publisher || 'Khabar').split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('');
+  const palette = Array.from(publisher || '').reduce((sum,char) => sum + char.codePointAt(0),0) % 4;
+  const cover = `<span class="publisher-cover cover-${palette}" aria-hidden="true"><span>${esc(initials)}</span><strong>${esc(publisher)}</strong><small>Publisher cover</small></span>`;
+  const photo = image?.url ? `<img class="post-image" src="${esc(image.url)}" alt="${esc(image.alt || image.caption || '')}" ${index===0?'fetchpriority="high"':'loading="lazy"'} decoding="async" referrerpolicy="no-referrer" ${story?.image && story.image!==image.url ? 'data-fallback="'+esc(story.image)+'"' : ''}>` : '';
+  const instagram = ['reel','instagram'].includes(item.kind);
+  const visual = instagram && !photo
+    ? instagramFrame(item.url,title)
+    : frame + cover + photo + (watch ? '<span class="play-stamp">'+icon('play')+'</span>' : '') + (playable ? '</button>' : '</a>');
+  const mediaCredit = image?.credit || image?.licenseUrl ? `<figcaption>${esc(image.credit)} ${image.licenseUrl ? '<a href="'+external(image.licenseUrl)+'" target="_blank" rel="noopener noreferrer">License</a>' : ''}</figcaption>` : '';
+  const source = ['instagram','reel'].includes(item.kind) ? 'Instagram' : item.kind==='youtube' ? 'YouTube' : '';
+  return `<article class="feed-post"><header><span class="post-publisher">${esc(publisher)}</span>
+    <small>${esc([item.desk,source,formattedDate(item.publishedAt)].filter(Boolean).join(' · '))}</small></header>
+    <figure ${instagram ? 'data-instagram="'+esc(item.url)+'"' : ''}>${visual}${mediaCredit}</figure>
+    <h2><a href="${link}"${attrs}>${esc(title)}</a></h2>
+    ${investigationLinks(card)}
+    ${story ? '<p>'+esc(story.summary)+'</p>' : ''}
+    ${postTools(card)}
+    ${!story ? '<a class="text-link original-report" href="'+external(item.url)+'" target="_blank" rel="noopener noreferrer">Open original report '+icon('external')+'</a>' : ''}
+    </article>`;
 }
 function storyPage(story) {
   return `<article class="story-page">
-    <a class="back-link" href="#front">${icon('back')}Front page</a>
-    <header>${sectionLine(story)}<h1>${esc(story.title)}</h1><p class="story-summary">${esc(story.summary)}</p>${byline(story)}</header>
+    <a class="back-link" href="#${returnFeed}">${icon('back')}${returnFeed.split('?')[0] === 'watch' ? 'Watch' : returnFeed.split('?')[0] === 'read' ? 'Read' : 'Home'}</a>
+    <header>${sectionLine(story)}<h1>${esc(story.title)}</h1>${investigationLinks(story)}<p class="story-summary">${esc(story.summary)}</p>${byline(story)}</header>
     <figure>${img(story,false)}<figcaption>${caption(story)}</figcaption></figure>
-    <div class="story-tools">${investigationLinks(story)}${storyActions(story)}</div>
+    ${postTools(story)}
     <div class="article-body">${(story.body || []).map(line => `<p>${esc(line)}</p>`).join('')}
+      ${story.assessments?.length ? '<h2>Fact checks</h2>'+factChecks(story) : ''}
     <div class="reading-links">${watchLink(story)}${external(story.url) ? `<a class="text-link" href="${external(story.url)}" rel="noopener noreferrer" target="_blank">Open original reporting ${icon('external')}</a>` : ''}</div></div>
     </article>`;
 }
 function renderCollection(title, items, description, emptyTitle, emptyDescription) {
-  main.innerHTML = `<section class="collection"><header class="collection-head"><h1>${title}<span class="title-period">.</span></h1><p>${esc(description)}</p></header>${items.length ? `<div class="card-grid">${items.map(story => storyCard(story,'read')).join('')}</div>` : emptyMessage(emptyTitle,emptyDescription)}</section>`;
+  main.innerHTML = `<section class="collection"><header class="collection-head">${currentRoute === 'investigations' ? '<a class="back-link" href="#home">Back to feed</a>' : ''}<h1>${title}<span class="title-period">.</span></h1><p>${esc(description)}</p></header>${items.length ? `<div class="card-grid">${items.map(story => storyCard(story,'read')).join('')}</div>` : emptyMessage(emptyTitle,emptyDescription)}</section>`;
 }
 function renderActivity() {
   const latest = state.history.map(item => ({ ...item, story: byId.get(item.id) })).filter(item => item.story);
@@ -225,8 +314,17 @@ async function showResults(query) {
   const target = document.getElementById('search-results');
   const ticket = ++searchRequest;
   try {
-    const matching = query.trim() ? (await fetchEdition('/api/feed?q=' + encodeURIComponent(query))).stories : stories;
+    const term = query.trim().toLowerCase();
+    const matching = term ? (await fetchEdition('/api/feed?q=' + encodeURIComponent(query))).stories : [...stories];
     if (ticket !== searchRequest || !target.isConnected) return;
+    if (term) {
+      const urls = new Set(matching.map(story=>story.url));
+      for (const item of wireItems) {
+        if (item.format !== 'material' && !urls.has(item.url) &&
+            [item.title,item.publisher,item.desk].some(value=>value?.toLowerCase().includes(term)))
+          matching.push(sourceCard(item));
+      }
+    }
     for (const card of matching) byId.set(card.id, card);
     target.innerHTML = `<p class="search-count" role="status">${matching.length} ${matching.length === 1 ? 'story' : 'stories'}</p>${matching.length ? `<div class="card-grid">${matching.map(story => storyCard(story,'read')).join('')}</div>` : emptyMessage('No matching stories','Try another topic, place or publisher.',false)}`;
   } catch {
@@ -239,7 +337,7 @@ function recordOpen(story) {
   persist();
 }
 function footer() {
-  return '<footer class="edition-footer"><a class="footer-brand" href="#front">khabar<span>.</span></a><a href="#analyze">Analyze a source</a></footer>';
+  return '<footer class="edition-footer"><a class="footer-brand" href="#home">khabar<span>.</span></a><a href="#analyze">Analyze a source</a></footer>';
 }
 async function fetchEdition(path) {
   const response = await fetch(path);
@@ -250,22 +348,53 @@ function retryMessage() {
   return '<div class="empty-state" role="status"><h2>Couldn’t load the edition</h2><button type="button" class="text-link" data-act="retry">Try again</button></div>';
 }
 async function navigate(moveFocus = false) {
+  feedObserver?.disconnect();
   const ticket = ++navigation;
   const [route, slug] = location.hash.slice(1).split('?')[0].split('/');
+  if (currentFeedKey) {
+    feedScroll.set(currentFeedKey,window.scrollY);
+    returnFeed = currentFeedKey;
+    currentFeedKey = undefined;
+  }
+  if (route === 'article') articleReturn = currentRoute === 'wire' ? 'wire/read' : returnFeed;
   if (dialog.open) dialog.close();
-  renderHeader(route || 'front');
+  renderHeader(route || 'home');
   main.setAttribute('aria-busy', 'true');
   main.innerHTML = '<p role="status">Loading…</p>';
   try {
-    if (route === 'story' && slug) {
-      const story = await fetchEdition('/api/stories/' + slug);
+    if (route === 'article' && slug) {
+      const result = await fetchEdition('/api/wire/'+encodeURIComponent(slug));
+      if (ticket !== navigation) return;
+      wireArticle = result;
+      const card = sourceCard(result);
+      byId.set(card.id,card);
+      recordOpen(card);
+    } else if (route === 'wire') {
+      const result = await fetchEdition('/api/wire');
+      if (ticket !== navigation) return;
+      wireItems = result.items;
+    } else if (route === 'story' && slug) {
+      const id = decodeURIComponent(slug);
+      const story = id.startsWith('source:')
+        ? investigatedSource(await fetchEdition('/api/report?url='+encodeURIComponent(id.slice(7))))
+        : await fetchEdition('/api/stories/' + slug);
       if (ticket !== navigation) return;
       byId.set(story.id, story);
-    } else if (['', 'front', 'watch', 'search', 'saved', 'activity'].includes(route)) {
-      const edition = await fetchEdition('/api/feed');
+    } else if (route === 'investigations') {
+      const edition = await fetchEdition('/api/investigations');
+      if (ticket !== navigation) return;
+      stories = [...edition.stories,...edition.reports.map(sourceCard)];
+      for (const card of stories) byId.set(card.id, card);
+    } else if (['', 'home', 'front', 'read','watch', 'search', 'saved', 'activity'].includes(route)) {
+      const [edition,wire] = await Promise.all([fetchEdition('/api/feed'),fetchEdition('/api/wire')]);
       if (ticket !== navigation) return;
       stories = edition.stories;
+      wireItems = wire.items;
       byId.clear();
+      for (const item of wireItems) {
+        const card = sourceCard(item);
+        byId.set(card.id,card);
+      }
       for (const card of stories) byId.set(card.id, card);
     }
     if (ticket === navigation) render(moveFocus);
@@ -282,26 +411,44 @@ function render(moveFocus = false) {
   if (dialog.open) dialog.close();
   const hash = location.hash.slice(1);
   const [path, search = ''] = hash.split('?');
-  const [route = 'front', id, view = 'post'] = (path || 'front').split('/');
+  const [route, id, view = 'post'] = (path || 'home').split('/');
+  const params = new URLSearchParams(search);
   currentRoute = route;
+  currentFeedKey = homeRoutes.has(route) ? feedKey(route, params) : undefined;
   renderHeader(route);
   let title;
   switch (route) {
-    case 'front': case 'watch':
-      renderFeed(route === 'watch'); title = route === 'watch' ? 'Watch' : 'The Front Page'; break;
+    case 'front': case 'home': case 'read': case 'watch':
+      renderFeed(route === 'front' ? 'home' : route, params);
+      title = route === 'watch' ? 'Watch' : route === 'read' ? 'Read' : 'Home'; break;
+    case 'wire': main.innerHTML = wirePanel(wireItems,id || 'read',false,investigationLinks); title='From the sources'; break;
+    case 'article': {
+      const card = sourceCard(wireArticle);
+      main.innerHTML = sourceArticle(wireArticle,articleReturn,postTools(card),investigationLinks(card));
+      title = wireArticle.title; break;
+    }
+    case 'creator': main.innerHTML='<div id="creator-desk"></div>'; creatorPage(main.firstElementChild); title='Creator desk'; break;
     case 'saved':
       renderCollection('Saved', state.saved.map(id => byId.get(id)).filter(Boolean),'Your reading list on this device.','Your reading list is empty','Use the bookmark on a story to save it here.'); title = 'Saved'; break;
+    case 'investigations':
+      renderCollection('Investigations', stories, 'Follow the timeline, compare perspectives and inspect the sources behind each story.', 'No published investigations yet', 'Published stories will appear here.');
+      title = 'Investigations'; break;
     case 'activity': renderActivity(); title = 'Activity'; break;
     case 'search': renderSearch(new URLSearchParams(search).get('q') || ''); title = 'Search'; break;
     case 'analyze': main.innerHTML = ''; mountAnalysis(main); title = 'Analyze a source'; break;
     case 'story': {
       let story;
       try { story = byId.get(decodeURIComponent(id)); } catch { /* malformed link */ }
-      if (!story || !['post','timeline','perspectives','sources'].includes(view)) {
+      if (!story || !['post','timeline','perspectives','sources','fact-checks'].includes(view)) {
         main.innerHTML = emptyMessage('Story unavailable','Browse the current edition to find a report.'); title = 'Story unavailable'; break;
       }
       recordOpen(story);
-      main.innerHTML = view === 'post' ? storyPage(story) : renderInvestigation(story,view);
+      const available = offersView(story.availability, view);
+      if (!available) history.replaceState(history.state,'',storyLink(story));
+      if (view !== 'post' && available) main.innerHTML = renderInvestigation(story,view);
+      else if (story.article) main.innerHTML = sourceArticle(story.article,returnFeed,postTools(story),investigationLinks(story));
+      else if (story.item) main.innerHTML = `<section class="home-stream"><a class="back-link" href="#${returnFeed}">${icon('back')}Back to feed</a>${feedPost(story.item,0,true)}</section>`;
+      else main.innerHTML = storyPage(story);
       title = story.shortTitle || story.title; break;
     }
     default: main.innerHTML = emptyMessage('Page unavailable','Browse the current edition to continue.'); title = 'Page unavailable';
@@ -309,8 +456,12 @@ function render(moveFocus = false) {
   main.insertAdjacentHTML('beforeend', footer());
   document.title = title + ' · Khabar';
   if (moveFocus) {
-    window.scrollTo(0,0);
-    if (route === 'search') document.getElementById('story-search')?.focus({preventScroll:true});
+    window.scrollTo(0,currentFeedKey ? feedScroll.get(currentFeedKey) ?? 0 : 0);
+    const filter = currentFeedKey && restoreFilterFocus ?
+      main.querySelector(`.feed-filters [data-view="${restoreFilterFocus}"]`) : null;
+    restoreFilterFocus = undefined;
+    if (filter) filter.focus({preventScroll:true});
+    else if (route === 'search') document.getElementById('story-search')?.focus({preventScroll:true});
     else main.focus({preventScroll:true});
   }
 }
@@ -320,7 +471,7 @@ function openDialog(title, contents) {
 }
 function openNotes(story) {
   const notes = Array.isArray(state.comments[story.id]) ? state.comments[story.id] : [];
-  openDialog('Your notes', `<p class="dialog-story">${esc(story.shortTitle || story.title)}</p><div class="notes-list">${notes.map(note => `<article><p>${esc(note.text)}</p><small>${esc(formattedDate(note.at))}</small></article>`).join('')}</div><form id="note-form" data-id="${esc(story.id)}"><label for="new-note">Add a private note</label><textarea id="new-note" name="note" rows="3" maxlength="2000" required></textarea><p class="storage-hint">Saved on this device.</p><button class="primary-btn">Save note</button></form>`);
+  openDialog('Comments', `<p class="dialog-story">${esc(story.shortTitle || story.title)}</p><div class="notes-list">${notes.map(note => `<article><p>${esc(note.text)}</p><small>${esc(formattedDate(note.at))}</small></article>`).join('')}</div><form id="note-form" data-id="${esc(story.id)}"><label for="new-note">Add a private comment</label><textarea id="new-note" name="note" rows="3" maxlength="2000" required></textarea><p class="storage-hint">Saved on this device.</p><button class="primary-btn">Save comment</button></form>`);
 }
 function toggleStory(action, story) {
   const key = action === 'save' ? 'saved' : 'liked';
@@ -350,20 +501,26 @@ async function shareStory(story) {
   }
 }
 document.addEventListener('click', event => {
+  const player = event.target.closest('[data-source-play]');
+  if (player) { playSource(player.dataset.sourcePlay,openDialog); return; }
   const skip = event.target.closest('.skip-link');
   if (skip) { event.preventDefault(); main.focus(); return; }
-  const deskButton = event.target.closest('[data-desk]');
-  if (deskButton) {
-    activeDesk = deskButton.dataset.desk;
-    render();
-    [...main.querySelectorAll('[data-desk]')].find(item => item.dataset.desk === activeDesk)?.focus({preventScroll:true}); return;
-  }
   const button = event.target.closest('button[data-act]');
   if (!button) { if (event.target === dialog) dialog.close(); return; }
   const story = byId.get(button.dataset.id);
   switch (button.dataset.act) {
+    case 'filter-feed': {
+      const mode = currentRoute;
+      const view = button.dataset.view;
+      const params = new URLSearchParams(location.hash.split('?')[1]);
+      if (params.get(view) === '1') params.delete(view);
+      else params.set(view, '1');
+      restoreFilterFocus = view;
+      location.hash = feedKey(mode, params);
+      break;
+    }
     case 'retry': navigate(true); break;
-    case 'profile': openDialog('Reader menu', `<div class="reader-menu">${navLink('saved','Saved stories',false,'bookmark')}${navLink('activity','Reading history',false,'activity')}${navLink('analyze','Analyze a source',false,'sources')}</div>`); break;
+    case 'profile': openDialog('Reader menu', `<p>English-language reporting for readers aged 18 to 29.</p><div class="reader-menu">${navLink('saved','Saved stories',false,'bookmark')}${navLink('activity','Reading history',false,'activity')}${navLink('wire/read','Browse sources',false,'sources')}${navLink('creator','Creator desk',false,'user')}${navLink('analyze','Analyze a source',false,'sources')}</div>`); break;
     case 'close': dialog.close(); break;
     case 'comment': if (story) openNotes(story); break;
     case 'video': if (story) openVideo(story); break;
@@ -373,6 +530,21 @@ document.addEventListener('click', event => {
 });
 document.addEventListener('error', event => {
   const image = event.target;
+  if (image.matches?.('.source-photo img')) {
+    image.closest('figure').remove();
+    return;
+  }
+  if (image.matches?.('.post-image')) {
+    const figure = image.closest('figure');
+    if (figure?.dataset.instagram) {
+      figure.innerHTML = instagramFrame(figure.dataset.instagram,figure.closest('article').querySelector('h2').textContent);
+      return;
+    }
+    figure?.querySelector('figcaption')?.remove();
+    if (image.dataset.fallback) { const fallback=image.dataset.fallback; delete image.dataset.fallback; image.src=fallback; }
+    else image.remove();
+    return;
+  }
   const story = byId.get(image.dataset?.photoId);
   if (!story) return;
   failedPhotos.add(story.id);
@@ -389,7 +561,26 @@ dialog.addEventListener('close', () => {
   if (!dialog.open) dialog.replaceChildren();
 });
 dialog.addEventListener('click', event => { if (event.target.closest('a[href^="#"]')) dialog.close(); });
-document.addEventListener('submit', event => {
+document.addEventListener('submit', async event => {
+  if (event.target.id === 'source-submit') {
+    event.preventDefault();
+    const form=event.target, status=form.querySelector('[role="status"]'), button=form.querySelector('button');
+    const url=form.querySelector('input').value.trim();
+    if (form.dataset.lastUrl!==url) {
+      form.dataset.lastUrl=url;
+      form.dataset.key=Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+    }
+    button.disabled=true;
+    try {
+      const response=await fetch('/api/submissions',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':form.dataset.key},body:JSON.stringify({url})});
+      const data=await response.json();
+      if (!response.ok) throw new Error(data.error || 'Submission failed');
+      status.textContent='Submitted for review. Receipt '+data.receipt;
+      form.reset();
+    } catch(error) { status.textContent=error.message; }
+    finally {button.disabled=false;}
+    return;
+  }
   if (event.target.id !== 'note-form') return;
   event.preventDefault();
   const story = byId.get(event.target.dataset.id);
@@ -398,7 +589,7 @@ document.addEventListener('submit', event => {
   if (!story || !text) { input.focus(); return; }
   state.comments[story.id] = [...(state.comments[story.id] || []), {text,at:new Date().toISOString()}];
   const stored = persist(); openNotes(story);
-  if (stored) announce('Note saved');
+  if (stored) announce('Comment saved');
   dialog.querySelector('textarea')?.focus();
 });
 document.addEventListener('input', event => {

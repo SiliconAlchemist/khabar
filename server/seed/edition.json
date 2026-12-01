@@ -8,7 +8,7 @@
     "title": "Delhi’s air crisis stretches beyond its borders",
     "summary": "In Loni, across the border from Delhi, residents describe living beside furnaces and dust-filled roads. Field reports and pollution records trace the haze to several different sources.",
     "body": [
-      "In Loni, Sneha Mordani’s reporting for NDTV follows residents living with industrial smoke and road dust. Weeks earlier, inspectors had visited 21 furnace sites in the area and recorded violations at each one. Their findings describe those sites. Measuring the contribution of industry across the city takes a different kind of evidence.",
+      "In Loni, Sneha Mordani’s reporting for NDTV follows residents living with industrial smoke and road dust. Measuring the contribution of industry across the city takes a different kind of evidence.",
       "The answer changes with the hours and the geography. The Centre for Science and Environment found that traffic accounted for an estimated 52% of pollution attributed to sources inside Delhi from 1 to 8 November. For eight hours after Diwali, a separate IITM estimate reported by The Indian Express attributed 71.1% of Delhi’s fine particles to fireworks.",
       "Farther north, satellites record fires in the paddy belt. The Indian Agricultural Research Institute counted 156 detections in Punjab on 19 November. Estimating how much smoke reached Loni requires wind and atmospheric data as well."
     ],
@@ -19,26 +19,12 @@
     "image": "/media/delhi-air.jpg",
     "timeline": [
       {
-        "date": "2026-09-29",
-        "title": "Inspectors find violations at 21 Loni sites",
-        "detail": "The commission reports violations at all 21 sites in its targeted inspection on 29 September. Published 2 October.",
-        "url": "https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2318353&lang=2&reg=48",
-        "publisher": "Commission for Air Quality Management via PIB"
-      },
-      {
         "date": "2026-10-29",
         "title": "The Court sets conditions for Diwali fireworks",
         "detail": "Court directions on green crackers and monitoring around Diwali.",
         "url": "https://api.sci.gov.in/supremecourt/2015/32461/32461_2015_4_32_75685_Judgement_29-Oct-2026.pdf",
         "publisher": "Supreme Court of India",
         "image": "/media/material-delhi-court.jpg"
-      },
-      {
-        "date": "2026-11-05",
-        "title": "A reporter films stubble burning in Punjab",
-        "detail": "A reporter films a burning field between Sangrur and Patiala.",
-        "url": "https://www.tv9hindi.com/videos/punjab-stubble-burning-fuels-delhi-air-pollution-crisis-tv9-report-3955227.html",
-        "publisher": "TV9 Hindi"
       },
       {
         "date": "2026-11-09",
@@ -89,26 +75,10 @@
       {
         "label": "Stubble burning",
         "color": "#78baff",
-        "headline": "Field observations",
-        "detail": "TV9 Hindi filmed flames in a field between Sangrur and Patiala on 5 November. The report documents one field fire at a known location.",
-        "url": "https://www.tv9hindi.com/videos/punjab-stubble-burning-fuels-delhi-air-pollution-crisis-tv9-report-3955227.html",
-        "publisher": "TV9 Hindi"
-      },
-      {
-        "label": "Stubble burning",
-        "color": "#78baff",
         "headline": "Satellite counts",
         "detail": "The ICAR bulletin counted 156 fire detections across Punjab on 19 November. A detection records a fire observed during a satellite overpass.",
         "url": "https://creams.iari.res.in/Creams_website_bulletin/Fire_bulletin_2026/Fire_bulletin_2026r/66.RiceResidueFireBulletin_19Nov_2026_ICAR.pdf",
         "publisher": "ICAR–Indian Agricultural Research Institute"
-      },
-      {
-        "label": "Industrial emissions",
-        "color": "#fb765e",
-        "headline": "Furnace inspections",
-        "detail": "Inspectors found violations at all 21 locations they targeted in Loni, including inadequate chimneys and controls.",
-        "url": "https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2318353&lang=2&reg=48",
-        "publisher": "Commission for Air Quality Management via PIB"
       },
       {
         "label": "Industrial emissions",
@@ -152,13 +122,6 @@
         "detail": "Residents describe conditions in Loni. The footage covers the locality of the earlier inspections."
       },
       {
-        "title": "CAQM release on Loni furnace inspections",
-        "publisher": "Commission for Air Quality Management via PIB",
-        "kind": "Statement",
-        "url": "https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2318353&lang=2&reg=48",
-        "detail": "The commission reports violations at all 21 sites in its targeted inspection on 29 September. Published 2 October."
-      },
-      {
         "title": "CSE early-winter air pollution briefing",
         "publisher": "Centre for Science and Environment",
         "kind": "Document",
@@ -181,13 +144,6 @@
         "url": "https://creams.iari.res.in/Creams_website_bulletin/Fire_bulletin_2026/Fire_bulletin_2026r/66.RiceResidueFireBulletin_19Nov_2026_ICAR.pdf",
         "detail": "The bulletin records 156 satellite fire detections in Punjab on 19 November. See page 2 for the state breakdown.",
         "preview": "/media/material-punjab-fires.jpg"
-      },
-      {
-        "title": "Field fire on the Sangrur–Patiala road",
-        "publisher": "TV9 Hindi",
-        "kind": "Footage",
-        "url": "https://www.tv9hindi.com/videos/punjab-stubble-burning-fuels-delhi-air-pollution-crisis-tv9-report-3955227.html",
-        "detail": "A reporter films a burning field between Sangrur and Patiala."
       },
       {
         "title": "CPCB statement on readings beyond the display range",
