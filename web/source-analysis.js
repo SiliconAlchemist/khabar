@@ -40,10 +40,10 @@ function showState() {
 export function mountAnalysis(container) {
   container.innerHTML = `<section class="source-analysis" aria-labelledby="analysis-title">
     <header><h1 id="analysis-title">Analyze a source<span>.</span></h1>
-    <p>Paste an article or transcript to extract a summary and the exact passages worth checking against independent evidence.</p></header>
+    <p>Paste an English-language article or transcript to extract a summary and the exact passages worth checking against independent evidence.</p></header>
     <form><fieldset>
       <div class="analysis-fields"><label>Source URL<input name="url" type="url" required placeholder="https://" autocomplete="url"></label>
-      <label>Language<select name="language"><option value="en">English</option><option value="hi">Hindi</option></select></label></div>
+      <input type="hidden" name="language" value="en"></div>
       <label>Article text or transcript<textarea name="text" rows="9" required placeholder="Paste the passage you want to examine…"></textarea></label>
       <p class="analysis-hint">The passage is saved to this Khabar instance and sent to its configured analysis model.</p>
       <button type="submit">Extract claims</button>

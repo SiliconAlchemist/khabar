@@ -1,0 +1,80 @@
+[
+  {
+    "publisher": "The Reporters’ Collective",
+    "url": "https://www.reporters-collective.in/",
+    "pattern": "/trc/",
+    "format": "read"
+  },
+  {
+    "publisher": "Scroll",
+    "url": "https://scroll.in/",
+    "pattern": "/(article|latest|field|reel)/[0-9]+",
+    "format": "read"
+  },
+  {
+    "publisher": "MediaNama",
+    "url": "https://www.medianama.com/",
+    "pattern": "/20[0-9]{2}/[0-9]{2}/",
+    "format": "read"
+  },
+  {
+    "publisher": "The Core",
+    "url": "https://www.thecore.in/",
+    "pattern": "/(economy|business|technology|manufacturing|podcasts/the-core-report)/.+",
+    "format": "read"
+  },
+  {
+    "publisher": "Finshots",
+    "url": "https://finshots.in/archive/",
+    "pattern": "/archive/[^/]+/",
+    "format": "read"
+  },
+  {
+    "publisher": "Rest of World",
+    "url": "https://restofworld.org/",
+    "pattern": "/20[0-9]{2}/[^/]+",
+    "format": "read"
+  },
+  {
+    "publisher": "The News Minute",
+    "url": "https://www.thenewsminute.com/",
+    "pattern": "/(news|politics|videos|karnataka|tamil-nadu|kerala|telangana|andhra-pradesh)/.+",
+    "format": "read"
+  },
+  {
+    "publisher": "PRS Legislative Research",
+    "url": "https://prsindia.org/budgets/states",
+    "pattern": "/budgets/states/[^/]+",
+    "format": "read"
+  },
+  {
+    "publisher": "The Hindu",
+    "url": "https://www.thehindu.com/",
+    "pattern": "/article[0-9]+\\.ece",
+    "format": "read"
+  },
+  {
+    "publisher": "The Indian Express",
+    "url": "https://indianexpress.com/",
+    "pattern": "/article/.+",
+    "format": "read"
+  },
+  {
+    "publisher": "Digital Sansad",
+    "url": "https://sansad.in/ls/questions/questions-and-answers",
+    "pattern": "/getFile/.+",
+    "format": "material"
+  },
+  {
+    "publisher": "Commission for Air Quality Management",
+    "url": "https://caqm.nic.in/",
+    "pattern": "/FileUploadDomain/.+\\.pdf",
+    "format": "material"
+  },
+  {
+    "publisher": "National Stock Exchange of India",
+    "url": "https://www.nseindia.com/companies-listing/corporate-filings-announcements",
+    "pattern": "/corporate/.+\\.pdf",
+    "format": "material"
+  }
+]

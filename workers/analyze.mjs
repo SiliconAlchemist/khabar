@@ -1,8 +1,8 @@
 import { openDatabase } from '../server/database.mjs';
-import { createAnalyzer, endpoint, model } from '../server/analyses.mjs';
-import { extract, promptVersion } from './extract.mjs';
+import { createAnalyzer, endpoint, model, apiKey, analysisVersion } from '../server/analyses.mjs';
+import { extract } from './extract.mjs';
 
-const run = post => extract(post, endpoint, model, process.env.KHABAR_LLM_API_KEY);
+const run = post => extract(post, endpoint, model, apiKey);
 
 if (process.send) {
   process.once('message', async post => {
@@ -16,9 +16,9 @@ if (process.send) {
   try {
     const argument = process.argv[2];
     const jobs = argument === '--pending'
-      ? db.prepare(`SELECT id FROM posts WHERE NOT EXISTS (
+      ? db.prepare(`SELECT id FROM posts WHERE language='en' AND NOT EXISTS (
           SELECT 1 FROM analyses WHERE post_id=posts.id AND endpoint=? AND model=? AND prompt_version=?
-        ) ORDER BY created_at, rowid`).all(endpoint, model, promptVersion)
+        ) ORDER BY created_at, rowid`).all(endpoint, model, analysisVersion)
       : [{ id: argument }];
     const analyze = createAnalyzer(db, run);
     for (const { id } of jobs) {
