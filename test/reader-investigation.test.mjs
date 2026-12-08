@@ -4,8 +4,8 @@ import {openDatabase} from '../server/database.mjs';
 import {publishStory, seedEdition, findStory, withdraw} from '../server/edition.mjs';
 import {ingestWire, sourceReport, wire} from '../server/wire.mjs';
 import {storyCoverage} from '../server/story-availability.mjs';
-import {investigatedSource} from '../web/source-wire.js';
-import {renderInvestigation} from '../web/investigation.js';
+import {investigatedSource} from '../web/pages/wire/index.js';
+import {renderInvestigation} from '../web/pages/investigation/index.js';
 
 test('readers see a published check with its sources on the investigation and linked report', t => {
   const db = openDatabase(':memory:');

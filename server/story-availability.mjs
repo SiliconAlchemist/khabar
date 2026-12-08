@@ -1,7 +1,7 @@
 import { identifySource } from './catalog.mjs';
 import { publishedReview, withEditorialReview } from './editorial.mjs';
 import { visibleStories, visibleStoryInputs } from './edition.mjs';
-import { perspectiveGroups, timelineEvents } from '../web/investigation-content.js';
+import { perspectiveGroups, timelineEvents } from '../web/shared/investigation-content.js';
 
 // These curated links are related reporting, alongside the primary records in Sources.
 // Check each against the current revision so removing a link also removes its membership.

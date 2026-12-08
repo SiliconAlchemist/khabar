@@ -1,13 +1,14 @@
-import { extname, resolve, sep } from 'node:path';
+import { extname, relative, resolve, sep } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { reviewedImage } from '../web/shared/image-credits.js';
 
 const publicDir = fileURLToPath(new URL('../web', import.meta.url));
 const assetTypes = new Map([
   ['.html', 'text/html; charset=utf-8'], ['.css', 'text/css; charset=utf-8'],
   ['.js', 'text/javascript; charset=utf-8'], ['.svg', 'image/svg+xml'],
-  ['.jpg', 'image/jpeg'], ['.jpeg', 'image/jpeg'], ['.png', 'image/png'],
-  ['.webp', 'image/webp'], ['.avif', 'image/avif'], ['.ttf', 'font/ttf']
+  ['.jpg', 'image/jpeg'], ['.jpeg', 'image/jpeg'], ['.png', 'image/png'], ['.pdf', 'application/pdf'],
+  ['.webp', 'image/webp'], ['.avif', 'image/avif'], ['.ttf', 'font/ttf'], ['.woff2','font/woff2']
 ]);
 
 export async function servePage(req, res) {
@@ -17,6 +18,8 @@ export async function servePage(req, res) {
   if (!type || !/^[\w./-]+$/.test(name)) return false;
   const file = resolve(publicDir, name);
   if (!file.startsWith(publicDir + sep)) return false;
+  const asset = '/' + relative(publicDir, file).split(sep).join('/');
+  if (/^\/media\//i.test(asset) && type.startsWith('image/') && !reviewedImage(asset)) return false;
   let bytes;
   try { bytes = await readFile(file); }
   catch (error) {

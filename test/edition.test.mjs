@@ -47,7 +47,10 @@ test('an active newsroom serves a newly published story and later corrections', 
     assert.equal((await get('/server/seed/edition.json')).status, 404);
     assert.equal((await get('/api/feed', 'unrecognized:4181')).status, 403);
     const initial = (await json('/api/feed')).stories;
-    assert.equal(initial.length, 7);
+    assert.equal(initial.length, 8);
+    const noida = await json('/api/stories/noida-workers-protest');
+    assert.ok(noida.availability.hasTimeline && noida.availability.hasPerspectives);
+    assert.ok((await json('/api/feed?q=Noida&view=watch')).stories.some(card => card.id === noida.id));
     assert.equal(initial[0].id, 'delhi-air');
     assert.ok(!('body' in initial[0]) && !('timeline' in initial[0]));
     const lead = await json('/api/stories/delhi-air');
@@ -56,7 +59,7 @@ test('an active newsroom serves a newly published story and later corrections', 
     const eighth = { ...original, id: 'edition-test', body: ['A searchable test phrase.'] };
     publish(eighth);
     const published = (await json('/api/feed')).stories;
-    assert.equal(published.length, 8);
+    assert.equal(published.length, initial.length + 1);
     assert.equal(published[0].id, eighth.id);
     assert.deepEqual(await json('/api/stories/edition-test'), {
       ...eighth, availability: {...availability, memberPostCount: 0, hasTimeline: false, hasPerspectives: false}

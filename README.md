@@ -12,11 +12,26 @@ Use the [local run and evaluation guide](docs/run-local.md) to open the imported
 
 ## Open the app
 
-Run `node server.mjs` with Node 24.12 or newer and open [Khabar](http://127.0.0.1:4181/). The server serves the browser app and API together. Reading the edition requires no build step, package installation or model.
+Use Node 24.12 or newer. From this checkout, run:
+
+```powershell
+npm.cmd ci
+npm.cmd run build:ui
+npm.cmd start
+```
+
+Open [Khabar](http://127.0.0.1:4181/). The Node server serves the UI and API together. Changes to native browser modules and styles need a refresh. Rebuild after editing the atlas controller, packaged theme or fonts.
 
 | Directory | Contents |
 | --- | --- |
-| `web/` | Feed, story reader, investigation views, reader state, styles and media |
+| `web/app.js` | Live entry, routing, reader state, Home feed and story shell |
+| `web/pages/investigation/` | Timeline, Perspectives, Sources and Fact Checks each have a named module. The shared shell is in `index.js`, report markup in `report-star.js`, and motion in `atlas.js`. |
+| `web/pages/analysis/`, `creator/`, `wire/` (under `web/pages/`) | Analysis, creator desk and source reader |
+| `web/shared/`, `web/styles/` | Shared browser helpers, icons, typography and Stone theme roles |
+| `web/media/`, `web/fonts/` | Editorial assets and local typefaces |
+| `scripts/` | Build entry points for production UI and the Chocolate design preview |
+| `preview/` | Chocolate preview source, built with `npm.cmd run preview:chocolate` |
+| `web/ui/`, `web/chocolate/` | Generated browser assets |
 | `server/` | HTTP routes, SQLite access, publication command and the seven-story seed edition |
 | `workers/` | Source collectors, corpus import and optional model extraction |
 | `data/` | Local SQLite database and runtime files, excluded from Git |

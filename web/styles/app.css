@@ -311,6 +311,8 @@ button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
 .play-stamp { position:absolute; bottom:.75rem; right:.75rem; display:grid; place-items:center; width:2.7rem; height:2.7rem; border-radius:50%; background:#10110ee8; color:white; }
 .post-tools { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:.5rem; margin-top:.7rem; }
 .feed-post figcaption { text-align:right; margin:.25rem 0; }
+.credited-image figcaption { color:var(--muted); font-size:.8rem; overflow-wrap:anywhere; }
+figcaption a { text-decoration:underline; text-underline-offset:.15em; }
 .ig-frame iframe { display:block; width:100%; height:min(560px,76vh); border:0; }
 .feed-more { display:block; margin:1.5rem auto; }
 .story-actions { max-width:100%; flex-wrap:wrap; }

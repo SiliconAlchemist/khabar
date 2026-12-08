@@ -61,10 +61,15 @@ class PageLanguage(HTMLParser):
     def __init__(self):
         super().__init__()
         self.language = None
+        self.published_at = None
 
     def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
         if tag == "html":
-            self.language = (dict(attrs).get("lang") or "").strip().lower()
+            self.language = (attrs.get("lang") or "").strip().lower()
+        if tag == "meta" and (attrs.get("property") in ("article:published_time", "og:published_time")
+                              or attrs.get("itemprop") == "datePublished"):
+            self.published_at = attrs.get("content") or self.published_at
 
 
 def listing(name):
@@ -105,6 +110,8 @@ def enrich(items, hosts, report=False):
                 page.feed(html)
                 if page.language:
                     item["language"] = page.language
+                if page.published_at:
+                    item["publishedAt"] = page.published_at
             photo = article_image(html, item["url"])
             if photo:
                 item["image"] = photo
@@ -144,9 +151,65 @@ def youtube(handle):
     return items
 
 
+def reader_pages(items):
+    from bs4 import BeautifulSoup
+    from html import unescape
+    sites = json.loads((Path(__file__).resolve().parents[1] / "publishers.json").read_text(encoding="utf-8"))
+    hosts = {urlparse(site["url"]).hostname.removeprefix("www.") for site in sites}
+
+    def visit(item):
+        url = item["url"]
+        parts = urlparse(url)
+        host = (parts.hostname or "").removeprefix("www.")
+        if parts.scheme != "https" or host not in hosts or parts.username or parts.port not in (None, 443) or parts.path.lower().endswith(".pdf"):
+            return {"url": url}
+        try:
+            page = BeautifulSoup(read(url, {host, "www." + host}), "html.parser")
+            records = []
+            for script in page.select('script[type="application/ld+json"]'):
+                try:
+                    obj = json.loads(script.get_text())
+                    for record in obj if isinstance(obj, list) else [obj]:
+                        if isinstance(record, dict):
+                            records.extend(record.get("@graph", [record]))
+                except (ValueError, TypeError):
+                    continue
+            records = [r for r in records if isinstance(r, dict)]
+            if any(re.search(r'"isAccessibleForFree"\s*:\s*"?false', json.dumps(r), re.I) for r in records):
+                return {"url": url}
+            body = ""
+            if host == "scroll.in":
+                article = page.select_one("#article-contents.article-body")
+                if article:
+                    for el in article.select("aside,script,style,figure,iframe,form,footer,nav"):
+                        el.decompose()
+                    body = "\n\n".join(p.get_text(" ", strip=True) for p in article.select("p"))
+            if not body:
+                candidates = [r["articleBody"] for r in records if isinstance(r.get("articleBody"), str)
+                              and "Article" in str(r.get("@type", ""))]
+                if len(candidates) == 1:
+                    body = unescape(candidates[0]).strip()
+                    visible = " ".join(page.stripped_strings).split()
+                    visible = " ".join(visible).casefold()
+                    words = body.split()
+                    if not all(" ".join(chunk).casefold() in visible for chunk in (words[:8], words[-8:])):
+                        body = ""
+            if 70 <= len(body.split()) and len(body) <= 32000 and not re.search(
+                    r"subscribe to (?:continue|read (?:the|this) (?:full|entire))|log in to continue reading", body, re.I):
+                return {"url": url, "body": body}
+        except (OSError, ValueError, RuntimeError, HTTPException):
+            pass
+        return {"url": url}
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        return list(pool.map(visit, items))
+
+
 if __name__ == "__main__":
     try:
-        if sys.argv[1] == "media":
+        if sys.argv[1] == "reader":
+            print(json.dumps(reader_pages(json.load(sys.stdin))))
+        elif sys.argv[1] == "media":
             sites = json.loads((Path(__file__).resolve().parents[1]/"publishers.json").read_text(encoding="utf-8"))
             hosts = {"globalvoices.org","pib.gov.in","www.pib.gov.in","learningcorner.epaper.thehindu.com"}
             for site in sites:

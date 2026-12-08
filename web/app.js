@@ -1,9 +1,10 @@
-import { renderInvestigation, factChecks } from './investigation.js';
-import { mountAnalysis } from './source-analysis.js';
-import { icon } from './icons.js';
-import { wirePanel, sourceArticle, playSource, sourceCard, investigatedSource } from './source-wire.js';
-import { creatorPage } from './creator.js';
-import { offersView } from './investigation-content.js';
+import {reviewedImage, imageCredit} from './shared/image-credits.js';
+import { renderInvestigation, factChecks } from './pages/investigation/index.js';
+import { mountAnalysis } from './pages/analysis/index.js';
+import { icon } from './shared/icons.js';
+import { wirePanel, sourceArticle, playSource, sourceCard, investigatedSource, summarySection } from './pages/wire/index.js';
+import { creatorPage } from './pages/creator/index.js';
+import { offersView } from './shared/investigation-content.js';
 
 const main = document.getElementById('main');
 const dialog = document.getElementById('reader-dialog');
@@ -73,19 +74,15 @@ function sectionLine(story) {
   return `<div class="story-meta"><span class="desk-name">${sectionLabel(story)}</span>${story.location ? `<span class="meta-sep"></span><span>${esc(story.location)}</span>` : ''}</div>`;
 }
 function selectedPhoto(story) {
-  return story.photo?.url && !failedPhotos.has(story.id) ? story.photo : null;
+  return (!failedPhotos.has(story.id) && reviewedImage(story.photo)) || reviewedImage(story.image);
 }
-function img(story, lazy = true) {
-  const photo = selectedPhoto(story);
-  if (!photo && !story.image) return `<span class="source-monogram" aria-hidden="true">${esc(story.publisher?.slice(0,1))}</span>`;
-  return `<img src="${esc(photo?.url || story.image)}" alt="${esc(photo?.caption || story.caption || story.shortTitle || story.title)}" ${photo ? `data-photo-id="${esc(story.id)}"` : ''} ${lazy ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">`;
-}
-function caption(story) {
-  const photo = selectedPhoto(story);
-  const source = external(photo?.sourceUrl), license = external(photo?.licenseUrl);
-  const credit = esc(photo?.credit || story.credit);
-  return [esc(photo?.caption || story.caption), source ? `<a href="${source}" target="_blank" rel="noopener noreferrer">${credit || 'Photo credit'}</a>` : credit,
-    license ? `<a href="${license}" target="_blank" rel="noopener noreferrer">License</a>` : ''].filter(Boolean).join(' · ');
+function storyFigure(story, lazy = true, linked = false) {
+  const image = selectedPhoto(story);
+  if (!image) return '';
+  const text = (image.url === story.photo?.url ? story.photo.caption : story.caption) || image.title;
+  const tag = `<img src="${esc(image.url)}" alt="${esc(text)}" data-photo-id="${esc(story.id)}" ${lazy ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">`;
+  const visual = linked ? `<a class="card-photo" href="${storyLink(story)}" aria-label="${esc(story.title)}">${tag}</a>` : tag;
+  return `<figure class="credited-image">${visual}<figcaption>${!linked && text !== image.title ? esc(text)+' · ' : ''}${imageCredit(image)}</figcaption></figure>`;
 }
 function navLink(href, label, selected, glyph = '') {
   return `<a href="#${href}" ${selected ? 'aria-current="page"' : ''}>${glyph ? icon(glyph) : ''}<span>${esc(label)}</span></a>`;
@@ -175,7 +172,7 @@ async function openVideo(story) {
 }
 function storyCard(story, mode) {
   return `<article class="story-card">
-    <a class="card-photo" href="${storyLink(story)}" tabindex="-1" aria-hidden="true">${img(story)}</a>
+    ${storyFigure(story,true,true)}
     <div class="card-copy">${sectionLine(story)}<h3><a href="${storyLink(story)}">${esc(story.title)}</a></h3>
     ${investigationLinks(story)}<p>${esc(story.summary)}</p>${byline(story)}
     ${mode === 'watch' ? watchLink(story) : ''}${postTools(story)}</div></article>`;
@@ -191,10 +188,12 @@ function renderFeed(mode, params) {
   feedObserver?.disconnect();
   const key = feedKey(mode, params);
   const selected = feedFilters.filter(([view]) => params.get(view) === '1');
+  const reportsByUrl=new Map(wireItems.map(item=>[item.url,item]));
   const edition = stories.map(story => ({
     story, title:story.title, publisher:story.publisher, desk:story.section, url:story.url,
+    textId:story.editorial?.automated && !story.editorial.basis && reportsByUrl.get(story.url)?.textId,
     format:mode !== 'read' && story.video?.url ? 'watch' : 'read', publishedAt:story.date,
-    image:story.photo ?? {url:story.image, alt:story.caption, credit:story.credit}
+    image:(mode !== 'read' && reviewedImage(story.video?.poster)) || selectedPhoto(story)
   }));
   const used = new Set();
   const groups = new Map();
@@ -258,7 +257,8 @@ function instagramFrame(url,title) {
 }
 
 function feedPost(item,index,detail=false) {
-  const {story,image,publisher,title} = item;
+  const {story,publisher,title} = item;
+  const image = reviewedImage(item.image);
   const card = story || sourceCard(item);
   const watch = item.format === 'watch';
   const link = detail ? external(item.url) : storyLink(card);
@@ -271,12 +271,12 @@ function feedPost(item,index,detail=false) {
   const initials = (publisher || 'Khabar').split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('');
   const palette = Array.from(publisher || '').reduce((sum,char) => sum + char.codePointAt(0),0) % 4;
   const cover = `<span class="publisher-cover cover-${palette}" aria-hidden="true"><span>${esc(initials)}</span><strong>${esc(publisher)}</strong><small>Publisher cover</small></span>`;
-  const photo = image?.url ? `<img class="post-image" src="${esc(image.url)}" alt="${esc(image.alt || image.caption || '')}" ${index===0?'fetchpriority="high"':'loading="lazy"'} decoding="async" referrerpolicy="no-referrer" ${story?.image && story.image!==image.url ? 'data-fallback="'+esc(story.image)+'"' : ''}>` : '';
+  const photo = image?.url ? `<img class="post-image" src="${esc(image.url)}" alt="${esc(image.title)}" ${index===0?'fetchpriority="high"':'loading="lazy"'} decoding="async" referrerpolicy="no-referrer">` : '';
   const instagram = ['reel','instagram'].includes(item.kind);
   const visual = instagram && !photo
     ? instagramFrame(item.url,title)
     : frame + cover + photo + (watch ? '<span class="play-stamp">'+icon('play')+'</span>' : '') + (playable ? '</button>' : '</a>');
-  const mediaCredit = image?.credit || image?.licenseUrl ? `<figcaption>${esc(image.credit)} ${image.licenseUrl ? '<a href="'+external(image.licenseUrl)+'" target="_blank" rel="noopener noreferrer">License</a>' : ''}</figcaption>` : '';
+  const mediaCredit = image ? `<figcaption>${imageCredit(image)}</figcaption>` : '';
   const source = ['instagram','reel'].includes(item.kind) ? 'Instagram' : item.kind==='youtube' ? 'YouTube' : '';
   return `<article class="feed-post"><header><span class="post-publisher">${esc(publisher)}</span>
     <small>${esc([item.desk,source,formattedDate(item.publishedAt)].filter(Boolean).join(' · '))}</small></header>
@@ -284,6 +284,8 @@ function feedPost(item,index,detail=false) {
     <h2><a href="${link}"${attrs}>${esc(title)}</a></h2>
     ${investigationLinks(card)}
     ${story ? '<p>'+esc(story.summary)+'</p>' : ''}
+    ${!detail && (item.textId || item.hasSummary) ? '<a class="text-link" href="'+storyLink(card)+'">'+(item.textId?'Read full article':'Read summary')+'</a>' : ''}
+    ${detail && item.brief ? summarySection(item.brief) : ''}
     ${postTools(card)}
     ${!story ? '<a class="text-link original-report" href="'+external(item.url)+'" target="_blank" rel="noopener noreferrer">Open original report '+icon('external')+'</a>' : ''}
     </article>`;
@@ -292,10 +294,13 @@ function storyPage(story) {
   return `<article class="story-page">
     <a class="back-link" href="#${returnFeed}">${icon('back')}${returnFeed.split('?')[0] === 'watch' ? 'Watch' : returnFeed.split('?')[0] === 'read' ? 'Read' : 'Home'}</a>
     <header>${sectionLine(story)}<h1>${esc(story.title)}</h1>${investigationLinks(story)}<p class="story-summary">${esc(story.summary)}</p>${byline(story)}</header>
-    <figure>${img(story,false)}<figcaption>${caption(story)}</figcaption></figure>
+    ${storyFigure(story,false)}
     ${postTools(story)}
     <div class="article-body">${(story.body || []).map(line => `<p>${esc(line)}</p>`).join('')}
       ${story.assessments?.length ? '<h2>Fact checks</h2>'+factChecks(story) : ''}
+    ${story.primaryArticle ? '<a class="text-link" href="'+storyLink({id:'source:'+story.url})+'">Read full article from '+esc(story.publisher)+'</a>' : ''}
+    ${story.editorial?.basis==='headlines' && story.memberReports?.length ? '<h2>Read the reporting</h2><ul>'+story.sources.filter(s=>story.memberReports.includes(s.url)).map(s=>
+      '<li><a href="'+storyLink({id:'source:'+s.url})+'">'+esc(s.title)+'</a> · '+esc(s.publisher)+'</li>').join('')+'</ul>' : ''}
     <div class="reading-links">${watchLink(story)}${external(story.url) ? `<a class="text-link" href="${external(story.url)}" rel="noopener noreferrer" target="_blank">Open original reporting ${icon('external')}</a>` : ''}</div></div>
     </article>`;
 }
@@ -304,7 +309,7 @@ function renderCollection(title, items, description, emptyTitle, emptyDescriptio
 }
 function renderActivity() {
   const latest = state.history.map(item => ({ ...item, story: byId.get(item.id) })).filter(item => item.story);
-  main.innerHTML = `<section class="collection"><header class="collection-head"><h1>Activity<span class="title-period">.</span></h1><p>Your reading history on this device.</p></header>${latest.length ? `<div class="activity-list">${latest.map(({story,at}) => `<article><span class="activity-icon">${icon('clock')}</span><div>${sectionLine(story)}<h2><a href="${storyLink(story)}">${esc(story.title)}</a></h2><small>Opened ${esc(formattedDate(at))}</small></div><a href="${storyLink(story)}" tabindex="-1" aria-hidden="true">${img(story)}</a></article>`).join('')}</div>` : emptyMessage('Your reading history starts here','Open a report to find it here again.')}</section>`;
+  main.innerHTML = `<section class="collection"><header class="collection-head"><h1>Activity<span class="title-period">.</span></h1><p>Your reading history on this device.</p></header>${latest.length ? `<div class="activity-list">${latest.map(({story,at}) => `<article><span class="activity-icon">${icon('clock')}</span><div>${sectionLine(story)}<h2><a href="${storyLink(story)}">${esc(story.title)}</a></h2><small>Opened ${esc(formattedDate(at))}</small></div>${storyFigure(story,true,true)}</article>`).join('')}</div>` : emptyMessage('Your reading history starts here','Open a report to find it here again.')}</section>`;
 }
 function renderSearch(query) {
   main.innerHTML = `<section class="collection"><header class="collection-head"><h1>Search<span class="title-period">.</span></h1></header><div class="search-field">${icon('search')}<input id="story-search" type="search" aria-label="Search the newsroom" placeholder="Search stories, sources or topics" value="${esc(query)}"></div><div id="search-results"></div></section>`;
@@ -331,7 +336,9 @@ async function showResults(query) {
     if (ticket === searchRequest && target.isConnected) target.innerHTML = retryMessage();
   }
 }
+const previousVisits = new Map();
 function recordOpen(story) {
+  if (!previousVisits.has(story.id)) previousVisits.set(story.id,state.history.find(item=>item.id===story.id)?.at);
   if (state.history[0]?.id === story.id) return;
   state.history = [{id: story.id,at: new Date().toISOString()}, ...state.history.filter(item => item.id !== story.id)].slice(0,100);
   persist();
@@ -347,7 +354,9 @@ async function fetchEdition(path) {
 function retryMessage() {
   return '<div class="empty-state" role="status"><h2>Couldn’t load the edition</h2><button type="button" class="text-link" data-act="retry">Try again</button></div>';
 }
+let atlas;
 async function navigate(moveFocus = false) {
+  atlas?.dispose(); atlas = undefined;
   feedObserver?.disconnect();
   const ticket = ++navigation;
   const [route, slug] = location.hash.slice(1).split('?')[0].split('/');
@@ -378,6 +387,12 @@ async function navigate(moveFocus = false) {
       const story = id.startsWith('source:')
         ? investigatedSource(await fetchEdition('/api/report?url='+encodeURIComponent(id.slice(7))))
         : await fetchEdition('/api/stories/' + slug);
+      if (!id.startsWith('source:') && story.editorial?.automated && !story.editorial.basis && story.url) {
+        const report=await fetchEdition('/api/report?url='+encodeURIComponent(story.url))
+          .catch(error=>{ if (error.status===404) return null; throw error; });
+        if (report?.article && story.sources?.length===1) story.article=report.article;
+        else if (report?.article) story.primaryArticle=report.article;
+      }
       if (ticket !== navigation) return;
       byId.set(story.id, story);
     } else if (route === 'investigations') {
@@ -447,13 +462,19 @@ function render(moveFocus = false) {
       if (!available) history.replaceState(history.state,'',storyLink(story));
       if (view !== 'post' && available) main.innerHTML = renderInvestigation(story,view);
       else if (story.article) main.innerHTML = sourceArticle(story.article,returnFeed,postTools(story),investigationLinks(story));
-      else if (story.item) main.innerHTML = `<section class="home-stream"><a class="back-link" href="#${returnFeed}">${icon('back')}Back to feed</a>${feedPost(story.item,0,true)}</section>`;
+      else if (story.item) main.innerHTML = `<section class="home-stream"><a class="back-link" href="#${returnFeed}">${icon('back')}Back to feed</a>${feedPost({...story.item,brief:story.brief},0,true)}</section>`;
       else main.innerHTML = storyPage(story);
       title = story.shortTitle || story.title; break;
     }
     default: main.innerHTML = emptyMessage('Page unavailable','Browse the current edition to continue.'); title = 'Page unavailable';
   }
   main.insertAdjacentHTML('beforeend', footer());
+  const section = main.querySelector('.ix');
+  if (section?.querySelector('.sky,.ix-timeline')) {
+    import('./ui/atlas.js').then(({mount}) => {
+      if (section.isConnected) {atlas?.dispose(); atlas = mount(section, previousVisits.get(decodeURIComponent(location.hash.split('/')[1])));}
+    }).catch(() => section.classList.add('atlas-unavailable'));
+  }
   document.title = title + ' · Khabar';
   if (moveFocus) {
     window.scrollTo(0,currentFeedKey ? feedScroll.get(currentFeedKey) ?? 0 : 0);
@@ -541,20 +562,17 @@ document.addEventListener('error', event => {
       return;
     }
     figure?.querySelector('figcaption')?.remove();
-    if (image.dataset.fallback) { const fallback=image.dataset.fallback; delete image.dataset.fallback; image.src=fallback; }
-    else image.remove();
+    image.remove();
     return;
   }
-  const story = byId.get(image.dataset?.photoId);
-  if (!story) return;
-  failedPhotos.add(story.id);
-  for (const instance of document.querySelectorAll('img[data-photo-id]')) {
-    if (instance.dataset.photoId !== story.id) continue;
-    delete instance.dataset.photoId;
-    instance.src = story.image;
-    instance.alt = story.caption || story.title;
-    const credit = instance.closest('figure')?.querySelector('figcaption');
-    if (credit) credit.innerHTML = caption(story);
+  if (!image.matches?.('img[data-photo-id]')) return;
+  const figure = image.closest('figure');
+  const story = byId.get(image.dataset.photoId);
+  if (story && image.getAttribute('src') === story.photo?.url && story.image !== story.photo.url && reviewedImage(story.image)) {
+    failedPhotos.add(story.id);
+    figure.outerHTML = storyFigure(story, image.loading === 'lazy', Boolean(image.closest('.card-photo')));
+  } else {
+    figure?.remove();
   }
 },true);
 dialog.addEventListener('close', () => {
@@ -604,6 +622,9 @@ document.addEventListener('keydown', event => {
   if (currentRoute === 'search') document.getElementById('story-search')?.focus();
   else location.hash = 'search';
 });
-window.addEventListener('hashchange', () => navigate(true));
+window.addEventListener('hashchange', () => {
+  if (atlas?.base === location.hash.split('?')[0]) atlas.sync();
+  else navigate(true);
+});
 window.addEventListener('storage', event => { if (event.key === storageKey) { state = readState(); if (!dialog.open) navigate(); } });
 navigate();

@@ -1,0 +1,221 @@
+{
+  "id": "noida-workers-protest",
+  "shortTitle": "Noida workers’ protests",
+  "title": "From factory gates to courtrooms: Noida’s wage protests",
+  "summary": "In April, factory workers in Noida asked why the same work paid more across the Haryana border. By December, two people arrested in the aftermath faced very different legal hurdles.",
+  "language": "en",
+  "section": "Labour",
+  "location": "Noida, Uttar Pradesh",
+  "date": "2026-12-07",
+  "publisher": "Khabar",
+  "url": "https://indianexpress.com/article/cities/delhi/noida-workers-protest-aditya-anand-allahabad-high-court-bail-10994429/",
+  "image": "/media/noida-wage-rates.png",
+  "photo": {
+    "url": "/media/noida-allahabad-high-court.jpg",
+    "caption": "Allahabad High Court in Prayagraj. Archival photograph uploaded in 2011.",
+    "credit": "Vroomtrapit / Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Allahabad_high_court.jpg",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "caption": "Monthly minimum wages in Gautam Buddha Nagar and Ghaziabad under the April 2026 interim order, including the dearness allowance.",
+  "credit": "Khabar graphic · Uttar Pradesh Labour Department",
+  "body": [
+    "Workers interviewed by NDTV called for ₹20,000 a month and eight-hour shifts. Haryana had raised its minimum wages, giving workers in neighbouring Noida a comparison they could take to the factory gates.",
+    "On 13 April, Reuters reported clashes and police use of tear gas. Uttar Pradesh announced higher wages the following day. Its written order set the interim monthly minimum for unskilled workers in Gautam Buddha Nagar at ₹13,690, effective from 1 April.",
+    "The arrests led to separate cases. In December, the Supreme Court directed the state to escort law student Aakriti Chaudhary to her exams. Aditya Anand had secured bail in all eleven cases against him, but his brother told The Indian Express on 7 December that the family was still arranging sureties."
+  ],
+  "video": {
+    "url": "https://www.youtube.com/watch?v=nRQjSm9orTc",
+    "publisher": "The Hindu",
+    "label": "Watch The Hindu’s footage from Noida on 13 April",
+    "poster": {
+      "url": "https://i.ytimg.com/vi/nRQjSm9orTc/hqdefault.jpg",
+      "alt": "The Hindu’s video report on the Noida factory workers’ protest",
+      "credit": "The Hindu / YouTube · 13 April 2026",
+      "sourceUrl": "https://www.youtube.com/watch?v=nRQjSm9orTc"
+    }
+  },
+  "memberReports": [
+    "https://indianexpress.com/article/cities/delhi/workers-haryanas-revision-minimum-wage-social-media-protests-noida-10635105/",
+    "https://www.ndtv.com/india-news/noida-protest-noida-workers-protest-we-cant-make-ends-meet-why-noida-workers-are-protesting-for-better-pay-11350198",
+    "https://www.reuters.com/business/world-at-work/police-fire-tear-gas-workers-protest-indias-noida-turns-violent-2026-04-13/",
+    "https://www.youtube.com/watch?v=93izCbxNKJg",
+    "https://www.youtube.com/watch?v=nRQjSm9orTc",
+    "https://indianexpress.com/article/legal-news/supreme-court-revises-order-gautam-buddha-nagar-dm-medha-roopam-nsa-akriti-chaudhary-10892518/",
+    "https://indianexpress.com/article/cities/delhi/noida-workers-protest-aditya-anand-allahabad-high-court-bail-10994429/",
+    "https://timesofindia.indiatimes.com/city/noida/noida-llb-student-jailed-over-workers-protest-and-facing-11-firs-gets-supreme-court-order-to-take-delhi-university-exams-under-police-escort-from-dec-7-though-interim-bail-is-refused/articleshow/136464886.cms"
+  ],
+  "timeline": [
+    {
+      "date": "2026-04-10",
+      "thread": "Wage dispute",
+      "title": "Workers begin sit-ins at factory gates",
+      "detail": "After Haryana revised its wage rates, workers in Noida pressed employers for comparable pay.",
+      "publisher": "The Indian Express",
+      "url": "https://indianexpress.com/article/cities/delhi/workers-haryanas-revision-minimum-wage-social-media-protests-noida-10635105/"
+    },
+    {
+      "date": "2026-04-13",
+      "thread": "Wage dispute",
+      "title": "The wage protest and the police response",
+      "materialUrl": "https://www.youtube.com/watch?v=nRQjSm9orTc",
+      "detail": "Workers called for higher pay and shorter shifts. As the protests escalated, Reuters reported that police fired tear gas. Two reports from the same day describe different parts of the event.",
+      "publisher": "Reuters",
+      "url": "https://www.reuters.com/business/world-at-work/police-fire-tear-gas-workers-protest-indias-noida-turns-violent-2026-04-13/",
+      "id": "april-protest"
+    },
+    {
+      "date": "2026-04-14",
+      "thread": "Wage dispute",
+      "title": "Uttar Pradesh announces revised wages",
+      "detail": "The Hindu reported the new rates for workers across pay categories. The state applied the increase retrospectively from 1 April.",
+      "publisher": "The Hindu",
+      "url": "https://www.youtube.com/watch?v=93izCbxNKJg"
+    },
+    {
+      "date": "2026-04-17",
+      "thread": "Wage dispute",
+      "title": "The written order sets three local rates",
+      "detail": "Including the dearness allowance, the monthly totals for Gautam Buddha Nagar were ₹13,690 for unskilled work, ₹15,059 for semi-skilled work and ₹16,868 for skilled work.",
+      "publisher": "Uttar Pradesh Labour Department",
+      "url": "https://www.iiaonline.in/RevisedMinimumWageBasicrate_wef01042026.pdf"
+    },
+    {
+      "date": "2026-04-18",
+      "thread": "Aditya Anand",
+      "title": "Police arrest Aditya Anand",
+      "detail": "Noida police arrested Anand in Tiruchirappalli. Police subsequently alleged that he helped organise the unrest.",
+      "publisher": "The Indian Express",
+      "url": "https://indianexpress.com/article/cities/delhi/noida-workers-protest-aditya-anand-allahabad-high-court-bail-10994429/"
+    },
+    {
+      "date": "2026-09-02",
+      "thread": "Aakriti Chaudhary",
+      "title": "High Court quashes the detention order",
+      "detail": "The Allahabad High Court set aside Chaudhary’s preventive detention under the National Security Act. Separate criminal cases remained pending. The linked report is in Hindi.",
+      "publisher": "Navbharat Times (Hindi)",
+      "url": "https://navbharattimes.indiatimes.com/state/uttar-pradesh/allahabad/labour-protest-aakriti-chaudhary-arrested-under-nsa-allahabad-high-court-quashed/articleshow/133716776.cms"
+    },
+    {
+      "date": "2026-09-24",
+      "thread": "Aakriti Chaudhary",
+      "title": "Supreme Court clarifies the scope of its stay",
+      "detail": "The court paused the strictures and compensation direction against the district magistrate. The High Court’s decision quashing the detention order remained in effect.",
+      "publisher": "The Indian Express",
+      "url": "https://indianexpress.com/article/legal-news/supreme-court-revises-order-gautam-buddha-nagar-dm-medha-roopam-nsa-akriti-chaudhary-10892518/"
+    },
+    {
+      "date": "2026-12-03",
+      "thread": "Aditya Anand",
+      "title": "Anand secures bail in the last two cases",
+      "materialUrl": "https://commons.wikimedia.org/wiki/File:Allahabad_high_court.jpg",
+      "detail": "The Allahabad High Court granted bail in the remaining two of eleven cases. In one, the judge observed that police had produced no video linking Anand to the alleged offence.",
+      "publisher": "The Indian Express",
+      "url": "https://indianexpress.com/article/cities/delhi/noida-workers-protest-aditya-anand-allahabad-high-court-bail-10994429/"
+    },
+    {
+      "date": "2026-12-04",
+      "thread": "Aakriti Chaudhary",
+      "title": "Court directs an escort for Chaudhary’s law exams",
+      "detail": "The Supreme Court allowed Chaudhary to attend each paper from custody. Her semester exams were scheduled to begin on 7 December.",
+      "publisher": "The Times of India",
+      "url": "https://timesofindia.indiatimes.com/city/noida/noida-llb-student-jailed-over-workers-protest-and-facing-11-firs-gets-supreme-court-order-to-take-delhi-university-exams-under-police-escort-from-dec-7-though-interim-bail-is-refused/articleshow/136464886.cms"
+    },
+    {
+      "date": "2026-12-07",
+      "thread": "Aditya Anand",
+      "title": "Anand’s family describes the hurdle after bail",
+      "detail": "His brother told The Indian Express that the family was arranging 19 sureties and that Anand remained in custody at the time of reporting.",
+      "publisher": "The Indian Express",
+      "url": "https://indianexpress.com/article/cities/delhi/noida-workers-protest-aditya-anand-allahabad-high-court-bail-10994429/"
+    }
+  ],
+  "perspectives": [
+    {
+      "label": "Workers’ demands",
+      "headline": "A wage increase across the state border",
+      "detail": "Workers interviewed by NDTV wanted ₹20,000 a month and eight-hour shifts. They compared their pay with what workers could earn in neighbouring Haryana.",
+      "publisher": "NDTV",
+      "url": "https://www.ndtv.com/india-news/noida-protest-noida-workers-protest-we-cant-make-ends-meet-why-noida-workers-are-protesting-for-better-pay-11350198",
+      "eventId": "april-protest"
+    },
+    {
+      "label": "On the street",
+      "headline": "What happened as the crowd gathered",
+      "detail": "Reuters reported police use of tear gas and damage to vehicles. Its account traces the immediate public-order response on 13 April.",
+      "publisher": "Reuters",
+      "url": "https://www.reuters.com/business/world-at-work/police-fire-tear-gas-workers-protest-indias-noida-turns-violent-2026-04-13/",
+      "eventId": "april-protest"
+    },
+    {
+      "label": "State response",
+      "headline": "The pay floor the state actually set",
+      "detail": "The state set different interim rates by district and skill level. The Hindu explains what the revised rates meant for workers and businesses.",
+      "publisher": "The Hindu",
+      "url": "https://www.youtube.com/watch?v=93izCbxNKJg"
+    },
+    {
+      "label": "Police allegations",
+      "headline": "Why police linked Anand to the protests",
+      "detail": "Police cited Anand’s role administering WhatsApp groups used by protesters. The Indian Express reports the police submission alongside the High Court’s bail decision.",
+      "publisher": "The Indian Express",
+      "url": "https://indianexpress.com/article/cities/delhi/noida-workers-protest-aditya-anand-allahabad-high-court-bail-10994429/"
+    },
+    {
+      "label": "Court scrutiny",
+      "headline": "What evidence tied Anand to an alleged offence?",
+      "detail": "In granting bail, the High Court questioned how specifically the allegations identified Anand. In one case the judge pointed to the absence of footage connecting him to the alleged offence.",
+      "publisher": "The Indian Express",
+      "url": "https://indianexpress.com/article/cities/delhi/noida-workers-protest-aditya-anand-allahabad-high-court-bail-10994429/"
+    },
+    {
+      "label": "Life in custody",
+      "headline": "A student asks to sit her exams",
+      "detail": "Chaudhary’s counsel sought interim bail or an escort to her law exams. The Supreme Court granted the request for an escort.",
+      "publisher": "The Times of India",
+      "url": "https://timesofindia.indiatimes.com/city/noida/noida-llb-student-jailed-over-workers-protest-and-facing-11-firs-gets-supreme-court-order-to-take-delhi-university-exams-under-police-escort-from-dec-7-though-interim-bail-is-refused/articleshow/136464886.cms"
+    }
+  ],
+  "sources": [
+    {
+      "kind": "Document",
+      "title": "Uttar Pradesh’s interim minimum-wage notification",
+      "file": "/media/noida-wage-order.pdf",
+      "preview": "/media/noida-wage-rates.png",
+      "previewAlt": "Khabar chart based on the order. Monthly rates in Noida are ₹13,690, ₹15,059 and ₹16,868 by skill level.",
+      "detail": "The English translation of the 17 April order gives the effective date and the totals for each skill category. See the table for Gautam Buddha Nagar and Ghaziabad.",
+      "publisher": "Uttar Pradesh Labour Department",
+      "url": "https://www.iiaonline.in/RevisedMinimumWageBasicrate_wef01042026.pdf"
+    },
+    {
+      "kind": "Footage",
+      "title": "Scenes from the Noida protest on 13 April",
+      "detail": "The Hindu’s video report shows the scene in Noida during the protest.",
+      "publisher": "The Hindu",
+      "url": "https://www.youtube.com/watch?v=nRQjSm9orTc"
+    },
+    {
+      "kind": "Video",
+      "title": "How Uttar Pradesh revised wages on 14 April",
+      "detail": "The Hindu explains how the announced pay rates differ by district and skill level.",
+      "publisher": "The Hindu",
+      "url": "https://www.youtube.com/watch?v=93izCbxNKJg"
+    },
+    {
+      "kind": "Photograph",
+      "title": "At the protest in Noida on 13 April",
+      "detail": "Anushree Fadnavis photographed onlookers, police and journalists at the scene. View the photograph on Reuters Connect.",
+      "publisher": "Anushree Fadnavis / Reuters",
+      "url": "https://www.reutersconnect.com/item/aftermath-of-workers-protest-in-noida-in-the-state-of-uttar-pradesh/dGFnOnJldXRlcnMuY29tLDIwMjY6bmV3c21sX1JDMkFPS0E3VkpKSg"
+    },
+    {
+      "kind": "Photograph",
+      "title": "Allahabad High Court, Prayagraj",
+      "detail": "Archival photograph uploaded in 2011. Released under CC0 1.0.",
+      "publisher": "Vroomtrapit / Wikimedia Commons",
+      "preview": "/media/noida-allahabad-high-court.jpg",
+      "previewAlt": "Archival view of the Allahabad High Court building",
+      "url": "https://commons.wikimedia.org/wiki/File:Allahabad_high_court.jpg"
+    }
+  ]
+}

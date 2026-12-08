@@ -1,3 +1,5 @@
+import { storyCoverage } from '../server/story-availability.mjs';
+import { visibleStories } from '../server/edition.mjs';
 import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync } from 'node:fs';
@@ -7,13 +9,16 @@ import { backup, DatabaseSync } from 'node:sqlite';
 import { networkInterfaces } from 'node:os';
 import { createServer } from 'node:net';
 import { openDatabase } from '../server/database.mjs';
-import { ingestWire } from '../server/wire.mjs';
+import { ingestWire, wire } from '../server/wire.mjs';
 import { identifySource } from '../server/catalog.mjs';
 import { transaction } from '../server/newsroom-db.mjs';
 import { extractDocument, fetchDocument } from '../server/artifacts.mjs';
 import { collectEdition, initialize, transcribeDue } from './newsroom.mjs';
 import { data, root, install, profile, profiles, readJson, writeJson, serveModel, startService, stopService } from './local-models.mjs';
 import { editorVersion, editReport, generate, hash, liveEvidence, makeTools, materialize, readCorpus } from './editor-run.mjs';
+import { astraModel, withAstra } from './astra-replay.mjs';
+import { headlinePacket, publishHeadlineCoverage } from './headline-coverage.mjs';
+import { refreshReaderSummaries } from './reader-summaries.mjs';
 import { benchmark, summarize } from './benchmark.mjs';
 
 function runPath(name) {
@@ -44,6 +49,24 @@ async function lock(path, operation) {
 
 function modelLock(operation) { return lock(join(data,'gpu'),operation); }
 
+function editorConfig(name = 'astra') {
+  if (name === 'astra') return {name, sha:astraModel};
+  return profile(name);
+}
+
+async function withEditor(name, emit, edit) {
+  const start = performance.now();
+  if (name === 'astra') return withAstra(infer => {
+    emit({type:'model-ready',model:astraModel,ms:Math.round(performance.now()-start)});
+    return edit(infer);
+  },emit);
+  return modelLock(async () => {
+    const model = await serveModel(name);
+    emit({type:'model-ready',model:model.alias,weightsHash:model.sha,ms:Math.round(performance.now()-start)});
+    return edit((prompt,meta,max)=>generate(model,prompt,emit,meta,max));
+  });
+}
+
 function importReports(db, items) {
   if (!Array.isArray(items)) throw Error('Input must be a JSON array of source records.');
   transaction(db,()=>{
@@ -53,7 +76,7 @@ function importReports(db, items) {
       const row=db.prepare('SELECT current_post_id FROM collected_sources WHERE url=?').get(url);
       if (!row?.current_post_id) continue;
       db.prepare('INSERT OR IGNORE INTO grants VALUES (?,?,?,?,?,NULL,NULL)')
-        .run(row.current_post_id,'editor:local-cli',item.publisher,0,1);
+        .run(row.current_post_id,'editor:local-cli',item.publisher,Number(item.hostedAllowed===true),1);
       if (item.origin) db.prepare('INSERT OR IGNORE INTO source_origins VALUES (?,?)').run(url,item.origin);
       if (Array.isArray(item.parts) && item.parts.length && item.parts.map(part=>part.text).join('\n')===item.text) {
         db.prepare('INSERT OR IGNORE INTO artifacts VALUES (?,?,?,?,?,?,?)')
@@ -109,6 +132,12 @@ async function feed(name, options) {
 async function run(command, options) {
   const name=options.run;
   const path=runPath(name);
+  if (options.clean) {
+    if (command!=='ingest' || options.from || options.input) throw Error('--clean requires live ingest.');
+    await mkdir(join(data,'runs'),{recursive:true});
+    try { await mkdir(path); }
+    catch (error) { if (error.code==='EEXIST') throw Error('Clean ingestion requires a new run ID.'); throw error; }
+  }
   await lock(path,async()=>{
     const manifestPath=join(path,'manifest.json');
     let manifest=await readJson(manifestPath);
@@ -118,19 +147,19 @@ async function run(command, options) {
     const inputDb=join(path,'input.sqlite');
     const editionDb=join(path,'edition.sqlite');
     if (!manifest) {
-      const config=profile(options.editor ?? 'qwen');
+      const config=editorConfig(options.editor);
       const evidence=options.evidence ? await readJson(resolve(options.evidence)) : [];
       if (!Array.isArray(evidence)) throw Error('Evidence must be a JSON array of source records.');
       for (const item of evidence) if (item.excerptAllowed!==true || !item.text || !Number.isFinite(Date.parse(item.publishedAt)))
         throw Error('Each captured source needs text, publishedAt and excerptAllowed=true.');
       manifest={name,editor:config.name,modelHash:config.sha,editorVersion,from:options.from,input:options.input?resolve(options.input):undefined,
-        liveWeb:Boolean(options['live-web']),evidence,createdAt:new Date().toISOString()};
+        clean:Boolean(options.clean),summaries:Boolean(options.summaries),liveWeb:Boolean(options['live-web']),evidence,createdAt:new Date().toISOString()};
       if (command==='edit' && !options.from) throw Error('Use edit --from <run>.');
       if (options.from===name) throw Error('Use a different run ID for a replay.');
       if (options.from && options['live-web']) throw Error('Use the original run’s frozen evidence for replay.');
       await writeJson(manifestPath,manifest);
     }
-    if (manifest.editorVersion!==editorVersion || manifest.modelHash!==profile(manifest.editor).sha)
+    if (manifest.editorVersion!==editorVersion || manifest.modelHash!==editorConfig(manifest.editor).sha)
       throw Error('Run settings changed. Start a new run.');
     if (!manifest.inputHash) {
       const phase=performance.now();
@@ -149,7 +178,12 @@ async function run(command, options) {
         try {
           if (manifest.input) importReports(db,JSON.parse((await readFile(manifest.input,'utf8')).replace(/^\uFEFF/,'')));
           else {
-            initialize(db,{seed:false});
+            initialize(db,{seed:false,sourcePack:!manifest.clean});
+            if (manifest.clean && !manifest.initialCounts) {
+              manifest.initialCounts=Object.fromEntries(['wire','posts','published_stories']
+                .map(table=>[table,db.prepare('SELECT count(*) AS count FROM '+table).get().count]));
+              await writeJson(manifestPath,manifest);
+            }
             failures=await collectEdition(db,event=>emit({type:'collection',...event}));
           }
           importReports(db,manifest.evidence.map(item=>({...item,format:'material'})));
@@ -164,26 +198,31 @@ async function run(command, options) {
     }
     const frozen=openDatabase(inputDb);
     let sources;
+    let excludedLocalOnly=0;
     try {
       sources=readCorpus(frozen);
       if (hash([sources,manifest.evidence])!==manifest.inputHash) throw Error('Frozen input changed.');
+      if (manifest.editor==='astra') {
+        const restricted=new Set(frozen.prepare('SELECT post_id FROM grants WHERE hosted=0').all().map(row=>row.post_id));
+        excludedLocalOnly=sources.filter(source=>restricted.has(source.postId)).length;
+        sources=sources.filter(source=>!restricted.has(source.postId));
+      }
       if (!existsSync(editionDb)) await backup(frozen,editionDb);
     } finally { frozen.close(); }
     const entries=await readJson(join(path,'decisions.json')) ?? [];
     const finished=new Set(entries.map(e=>e.reportId));
     const targets=sources.filter(s=>s.format && s.format!=='material');
-    if (!targets.length) throw Error('No eligible reports with text or transcripts.');
     const db=openDatabase(editionDb);
+    let headlineGroups=0, headlineError;
     try {
+      if (!targets.length && (manifest.editor!=='astra' || new Set(headlinePacket(db).map(r=>r.publisher)).size<2))
+        throw Error(excludedLocalOnly ? 'No hosted-eligible reports. Use a local editor for local-only sources.'
+          : 'No eligible reports for editorial review.');
       const externalUrls=new Set(manifest.evidence.map(item=>identifySource(item).url));
       const tools=makeTools(sources.filter(s=>!externalUrls.has(s.url)),sources.filter(s=>externalUrls.has(s.url)),
         manifest.liveWeb?liveEvidence(db):undefined);
       try {
-        if (targets.some(s=>!finished.has(s.id))) await modelLock(async()=>{
-          const start=performance.now();
-          const model=await serveModel(manifest.editor);
-          const infer=(prompt,meta,max)=>generate(model,prompt,emit,meta,max);
-          emit({type:'model-ready',model:model.alias,weightsHash:model.sha,ms:Math.round(performance.now()-start)});
+        if (targets.some(s=>!finished.has(s.id))) await withEditor(manifest.editor,emit,async infer=>{
           for (const source of targets) {
             if (finished.has(source.id)) { emit({type:'cache',reportId:source.id}); continue; }
             try {
@@ -193,24 +232,61 @@ async function run(command, options) {
             } catch (error) {
               emit({type:'failure',reportId:source.id,error:error.message});
               console.error(source.id+': '+error.message);
+              if (error.astraUnavailable) throw error;
             }
           }
         });
         const start=performance.now();
         materialize(db,entries,tools,manifest.editor);
+        if (manifest.editor==='astra') {
+          try {
+            headlineGroups=await publishHeadlineCoverage(db,path,prompt=>withEditor('astra',emit,
+              infer=>infer(prompt,{track:'headline-coverage'},2600)));
+          } catch (error) {
+            headlineError=error.message;
+            emit({type:'failure',track:'headline-coverage',error:headlineError});
+            console.error('Headline coverage: '+headlineError);
+          }
+        }
         emit({type:'edition-ready',ms:Math.round(performance.now()-start),reports:entries.length});
       } finally { tools.close(); }
     } finally { db.close(); }
+    if (options.summaries || manifest.summaries) await summarizeEdition(editionDb);
+    const finalDb=openDatabase(editionDb);
+    let coverage;
+    try {
+      const index=storyCoverage(finalDb);
+      const reports=wire(finalDb,'',index).filter(r=>r.format!=='material');
+      const stories=visibleStories(finalDb).map(s=>index.story(s.id));
+      coverage={read:reports.filter(r=>r.format==='read').length,watch:reports.filter(r=>r.format==='watch').length,
+        fullText:reports.filter(r=>r.textId).length,readerSummaries:reports.filter(r=>r.hasSummary).length,
+        reportTimelines:reports.filter(r=>r.availability.hasTimeline).length,
+        reportPerspectives:reports.filter(r=>r.availability.hasPerspectives).length,
+        storyTimelines:stories.filter(s=>s?.availability.hasTimeline).length,
+        storyPerspectives:stories.filter(s=>s?.availability.hasPerspectives).length};
+    } finally { finalDb.close(); }
     const events=(await readFile(join(path,'events.jsonl'),'utf8')).trim().split('\n').filter(Boolean).map(JSON.parse);
+    const collectionOutcomes=Object.groupBy(events.filter(event=>event.type==='collection'),event=>event.status);
+    const collectionStatus=Object.fromEntries(Object.entries(collectionOutcomes).map(([status,rows])=>[status,rows.length]));
     const summary={name,editor:manifest.editor,inputHash:manifest.inputHash,startedAt:manifest.createdAt,
       liveWeb:manifest.liveWeb,sourceRunUsedLiveWeb:manifest.sourceRunUsedLiveWeb ?? false,
-      elapsedMs:Date.now()-Date.parse(manifest.createdAt),targets:targets.length,completed:entries.length,
-      finishedAt:new Date().toISOString(),collectionFailures:manifest.collectionFailures,...summarize(events)};
+      elapsedMs:Date.now()-Date.parse(manifest.createdAt),targets:targets.length,excludedLocalOnly,completed:entries.length,
+      coverage,collectionStatus,initialCounts:manifest.initialCounts,headlineGroups,headlineError,finishedAt:new Date().toISOString(),collectionFailures:manifest.collectionFailures,...summarize(events)};
     await writeJson(join(path,'summary.json'),summary);
     console.log(JSON.stringify(summary,null,2));
     if (options.view) await feed(name,options);
-    if (summary.collectionFailures || summary.completed!==summary.targets) process.exitCode=1;
+    if (headlineError || summary.collectionFailures || summary.completed!==summary.targets) process.exitCode=1;
   });
+}
+
+async function summarizeEdition(database) {
+  if (!existsSync(database)) throw Error('Run has no edition yet.');
+  const db=openDatabase(database);
+  try {
+    const counts=await modelLock(()=>refreshReaderSummaries(db,()=>serveModel('qwen')));
+    console.log('Reader summaries',counts);
+    if (counts.failed) process.exitCode=1;
+  } finally { db.close(); }
 }
 
 async function main([command, ...argv]) {
@@ -218,8 +294,9 @@ async function main([command, ...argv]) {
     run:{type:'string'},editor:{type:'string'},editors:{type:'string'},from:{type:'string'},runs:{type:'string'},
     input:{type:'string'},evidence:{type:'string'},'live-web':{type:'boolean'},view:{type:'boolean'},port:{type:'string'},
     lan:{type:'boolean'},suite:{type:'string'},answers:{type:'string'},'dry-run':{type:'boolean'},
-    output:{type:'string'},limit:{type:'string'}
+    output:{type:'string'},limit:{type:'string'},summaries:{type:'boolean'},clean:{type:'boolean'}
   }});
+  if (options.clean && command!=='ingest') throw Error('--clean is only supported by ingest.');
   switch (command) {
     case 'doctor': {
       const db=new DatabaseSync(':memory:');
@@ -262,6 +339,11 @@ async function main([command, ...argv]) {
       else throw Error('Use models list | install <profiles> | serve <profile> | stop <profile>.');
       break;
     case 'ingest': case 'edit': case 'resume': await run(command,options); break;
+    case 'summarize': {
+      const path=runPath(options.run);
+      await lock(path,()=>summarizeEdition(join(path,'edition.sqlite')));
+      break;
+    }
     case 'feed':
       if (args[0]==='stop') console.log(await stopService('feed-'+runPath(options.run).split(/[\\/]/).at(-1))?'Stopped':'No managed feed running');
       else await feed(options.run,options);
@@ -290,7 +372,7 @@ async function main([command, ...argv]) {
           posts.get(decision.reportId)[name]=url ? url+'#story/'+encodeURIComponent(decision.story)+'/post' : decision.story;
         }
       }
-      console.log(JSON.stringify({comparable:new Set(rows.map(r=>r.inputHash)).size===1 && rows.every(r=>!r.liveWeb),
+      console.log(JSON.stringify({comparable:new Set(rows.map(r=>r.inputHash)).size===1 && rows.every(r=>!r.liveWeb) && new Set(rows.map(r=>r.excludedLocalOnly ?? 0)).size===1,
         runs:rows,reportLinks:Object.fromEntries(posts)},null,2));
       break;
     }

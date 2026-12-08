@@ -1,3 +1,4 @@
+import {reviewedImage, imageCredit} from '../../shared/image-credits.js';
 const escape = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const labels={watch:'Watch',read:'Read',material:'Source material'};
 
@@ -7,9 +8,9 @@ export function sourceCard(item) {
     availability:item.availability, item};
 }
 
-export function investigatedSource({item,article,coverage,review,editorialStatus}) {
+export function investigatedSource({item,article,brief,coverage,review,editorialStatus}) {
   const checked = coverage?.assessments?.length ? coverage : review;
-  return {...sourceCard(item),article,coverage,editorialStatus,editorial:checked?.editorial ?? (review && {model:review.model}),
+  return {...sourceCard(item),article,brief,coverage,editorialStatus,editorial:checked?.editorial ?? (review && {model:review.model}),
     timeline:coverage?.timeline ?? [], perspectives:coverage?.perspectives ?? [],
     sources:coverage?.sources || [],assessments:checked?.assessments ?? [],citations:checked?.citations ?? []};
 }
@@ -33,13 +34,18 @@ export function wirePanel(items, view, compact=false, investigationLinks = () =>
     (compact?'':'<form id="source-submit"><label for="source-link">Submit an English-language source</label> <input type="url" id="source-link" required maxlength="4000" placeholder="https://"> <button class="primary-btn">Submit for review</button><p role="status"></p></form>')+'</section>';
 }
 
+export function summarySection(brief) {
+  return brief?.text ? '<section class="reader-brief"><h2>Article summary</h2><p>'+escape(brief.text)+
+    '</p><small>Summarized from the full article'+(brief.model?' · '+escape(brief.model):'')+'</small></section>' : '';
+}
+
 export function sourceArticle(item, back='read', tools='', investigationLinks='') {
-  const photo=item.image;
-  const credit=photo ? [escape(photo.credit), photo.licenseUrl && '<a href="'+escape(photo.licenseUrl)+'" target="_blank" rel="noopener noreferrer">Image license</a>'].filter(Boolean).join(' · ') : '';
+  const photo = reviewedImage(item.image);
+  const credit = imageCredit(photo);
   const format = back.split('?')[0];
   return '<article class="article-body"><a class="back-link" href="#'+escape(back)+'">Back to '+(format==='home'?'Home':format==='watch'?'Watch':'Read')+'</a><h1>'+escape(item.title)+'</h1>'+investigationLinks+'<p>'+escape(item.attribution || item.author || item.publisher)+'</p>'+
-    (photo?.url ? '<figure class="source-photo"><img referrerpolicy="no-referrer" src="'+escape(photo.url)+'" alt="'+escape(photo.alt)+'">'+(credit?'<figcaption>'+credit+'</figcaption>':'')+'</figure>' : '')+
-    tools+item.text.split(/\n+/).filter(Boolean).map(p=>'<p>'+escape(p)+'</p>').join('')+
+    (photo?.url ? '<figure class="source-photo"><img referrerpolicy="no-referrer" src="'+escape(photo.url)+'" alt="'+escape(photo.title)+'">'+(credit?'<figcaption>'+credit+'</figcaption>':'')+'</figure>' : '')+
+    tools+summarySection(item.brief)+'<h2>Full article</h2>'+item.text.split(/\n+/).filter(Boolean).map(p=>'<p>'+escape(p)+'</p>').join('')+
     '<p><a href="'+escape(item.url)+'" target="_blank" rel="noopener noreferrer">Original publication</a> · <a href="'+escape(item.licenseUrl)+'" target="_blank" rel="noopener noreferrer">'+escape(item.licenseName)+'</a></p></article>';
 }
 
