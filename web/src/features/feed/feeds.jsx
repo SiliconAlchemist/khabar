@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Bell, Compass, MapPin, Search, SlidersHorizontal, UsersRound, Play, FileText } from 'lucide-react';
-import { author, date, eventKey, formats, imageOf, initials, matchesFilter, postUrl, profileUrl, queryRoute, request, timeOf, topic, unique, videoOf } from './model.js';
-import { Back, Empty, Follow, Row, Stream, Tabs, useReader } from './controls.jsx';
+import { author, date, eventKey, formats, imageOf, initials, matchesFilter, postUrl, profileUrl, queryRoute, timeOf, topic, unique, videoOf } from '../../app/model.js';
+import { request } from '../../api/reader.js';
+import { Back, Empty, Follow, Row, Stream, Tabs, useReader } from '../../components/controls.jsx';
 const cities = {
   'New Delhi': [28.61, 77.21],
   Mumbai: [19.08, 72.88],

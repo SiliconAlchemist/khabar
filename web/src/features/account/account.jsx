@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bell, Bookmark, Check, ChevronRight, Clock, Ellipsis, EyeOff, Flag, GitBranch, Heart, MessageCircle, Settings as Gear, Share2, UsersRound, X } from 'lucide-react';
 import { VStack } from '@astryxdesign/core/Layout';
-import { author, date, eventKey, formats, initials, postUrl, profileUrl, queryRoute, timeOf, toggle, unique } from './model.js';
-import { Back, Empty, External, Follow, Row, Stream, Tabs, useReader } from './controls.jsx';
-import { cityNames } from './feeds.jsx';
+import { author, date, eventKey, formats, initials, postUrl, profileUrl, queryRoute, timeOf, toggle, unique } from '../../app/model.js';
+import { Back, Empty, External, Follow, Row, Stream, Tabs, useReader } from '../../components/controls.jsx';
+import { cityNames } from '../feed/feeds.jsx';
 export function Account() {
   const {
     user,

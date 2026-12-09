@@ -1,4 +1,4 @@
-import {reviewedImage, imageCredit} from '../../shared/image-credits.js';
+import {reviewedImage, imageCredit} from '../../../../../shared/image-credits.js';
 import {escape, displayDate, sourceLink} from './markup.js';
 
 export function reportStar(story, entry, lead = false) {

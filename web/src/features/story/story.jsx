@@ -1,11 +1,12 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, BookOpen, Check, FileText, Landmark, MessageCircle, Plus, UsersRound } from 'lucide-react';
-import { materialFigure } from '../pages/investigation/sources.js';
-import { factChecks } from '../pages/investigation/fact-checks.js';
-import { perspectiveGroups, timelineEvents, offersView } from '../shared/investigation-content.js';
-import { reviewedImage, imageCredit } from '../shared/image-credits.js';
-import { date, detail, eventKey, postUrl, queryRoute, request, topic, videoOf } from './model.js';
-import { Actions, Back, Byline, ContextLinks, Empty, External, Media, Tabs, useReader } from './controls.jsx';
+import { materialFigure } from './investigation/sources.js';
+import { factChecks } from './investigation/fact-checks.js';
+import { perspectiveGroups, timelineEvents, offersView } from '../../../../shared/investigation-content.js';
+import { reviewedImage, imageCredit } from '../../../../shared/image-credits.js';
+import { date, eventKey, postUrl, queryRoute, topic, videoOf } from '../../app/model.js';
+import { detail, request } from '../../api/reader.js';
+import { Actions, Back, Byline, ContextLinks, Empty, External, Media, Tabs, useReader } from '../../components/controls.jsx';
 function FollowStory({
   post
 }) {

@@ -1,4 +1,4 @@
-import {reviewedImage, imageCredit} from '../../shared/image-credits.js';
+import {reviewedImage, imageCredit} from '../../../../../shared/image-credits.js';
 import {escape, sourceLink, icon, picker} from './markup.js';
 
 function materialPreview(item) {

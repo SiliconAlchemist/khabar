@@ -9,7 +9,7 @@ import '@astryxdesign/core/reset.css';
 import '@astryxdesign/core/astryx.css';
 import {themes} from '../astryx-themes.js';
 import edition from '../server/seed/edition.json';
-import {reviewedImage} from '../web/shared/image-credits.js';
+import {reviewedImage} from '../shared/image-credits.js';
 import './chocolate.css';
 
 const [lead, ...stories] = edition;

@@ -1,4 +1,4 @@
-import {reviewedImage, imageCredit} from '../../shared/image-credits.js';
+import {reviewedImage, imageCredit} from '../../../../shared/image-credits.js';
 const escape = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const labels={watch:'Watch',read:'Read',material:'Source material'};
 

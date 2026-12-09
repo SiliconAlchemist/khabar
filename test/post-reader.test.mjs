@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { openDatabase } from '../server/database.mjs';
 import { ingestWire, sourceReport, wireText } from '../server/wire.mjs';
 import { wholeArticleBrief } from '../workers/reader-summaries.mjs';
-import { sourceArticle, summarySection } from '../web/pages/wire/index.js';
+import { sourceArticle, summarySection } from '../web/src/features/wire/index.js';
 
 test('a reader summary stays attached to the current public article and follows its grant',t=>{
   const db=openDatabase(':memory:');

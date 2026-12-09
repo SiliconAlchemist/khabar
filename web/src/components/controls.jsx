@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Check, ChevronRight, CirclePlay, Ellipsis, Network, Heart, MessageCircle, GitCommitHorizontal } from 'lucide-react';
-import { imageCredit } from '../shared/image-credits.js';
-import { author, date, imageOf, initials, mediaPlayer, postUrl, profileUrl, safeLink, toggle, topic, videoOf } from './model.js';
+import { imageCredit } from '../../../shared/image-credits.js';
+import { author, date, imageOf, initials, mediaPlayer, postUrl, profileUrl, safeLink, toggle, topic, videoOf } from '../app/model.js';
 export const Reader = createContext(null);
 export const useReader = () => useContext(Reader);
 export function Back({

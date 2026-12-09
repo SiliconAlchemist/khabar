@@ -1,6 +1,6 @@
-import {reviewedImage, imageCredit} from '../../shared/image-credits.js';
+import {reviewedImage, imageCredit} from '../../../../../shared/image-credits.js';
 import {escape, picker, displayDate, icon, sourceLink} from './markup.js';
-import {timelineEvents} from '../../shared/investigation-content.js';
+import {timelineEvents} from '../../../../../shared/investigation-content.js';
 import {reportStar} from './report-star.js';
 import {materialFigure} from './sources.js';
 

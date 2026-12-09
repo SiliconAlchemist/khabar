@@ -1,10 +1,10 @@
-import {reviewedImage, imageCredit} from './shared/image-credits.js';
-import { renderInvestigation, factChecks } from './pages/investigation/index.js';
-import { mountAnalysis } from './pages/analysis/index.js';
+import {reviewedImage, imageCredit} from '../shared/image-credits.js';
+import { renderInvestigation, factChecks } from './src/features/story/investigation/index.js';
+import { mountAnalysis } from './src/features/analysis/index.js';
 import { icon } from './shared/icons.js';
-import { wirePanel, sourceArticle, playSource, sourceCard, investigatedSource, summarySection } from './pages/wire/index.js';
-import { creatorPage } from './pages/creator/index.js';
-import { offersView } from './shared/investigation-content.js';
+import { wirePanel, sourceArticle, playSource, sourceCard, investigatedSource, summarySection } from './src/features/wire/index.js';
+import { creatorPage } from './src/features/creator/index.js';
+import { offersView } from '../shared/investigation-content.js';
 
 const main = document.getElementById('main');
 const dialog = document.getElementById('reader-dialog');

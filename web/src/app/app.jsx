@@ -1,14 +1,15 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Bell, ChevronDown, CircleUserRound, Search, House, UsersRound } from 'lucide-react';
-import { creatorPage } from '../pages/creator/index.js';
-import { mountAnalysis } from '../pages/analysis/index.js';
-import { wirePanel, playSource } from '../pages/wire/index.js';
-import { author, detail, edition, eventKey, postUrl, readReader, readerKey, request, routeFor, toggle, unique } from './model.js';
-import { Back, Empty, Reader, Row, useReader } from './controls.jsx';
-import { Companion, Discover, Filters, Following, Home } from './feeds.jsx';
-import { Account, Activity, Profile, Saved, Settings, Sheet, Thread } from './account.jsx';
-import { Story } from './story.jsx';
+import { creatorPage } from '../features/creator/index.js';
+import { mountAnalysis } from '../features/analysis/index.js';
+import { wirePanel, playSource } from '../features/wire/index.js';
+import { author, eventKey, postUrl, readReader, readerKey, routeFor, toggle, unique } from './model.js';
+import { detail, edition, request } from '../api/reader.js';
+import { Back, Empty, Reader, Row, useReader } from '../components/controls.jsx';
+import { Companion, Discover, Filters, Following, Home } from '../features/feed/feeds.jsx';
+import { Account, Activity, Profile, Saved, Settings, Sheet, Thread } from '../features/account/account.jsx';
+import { Story } from '../features/story/story.jsx';
 const destinations = [['home', 'Home', House], ['discover', 'Discover', Search], ['following', 'Following', UsersRound], ['activity', 'Activity', Bell]];
 function Masthead() {
   return <a href="#home" aria-label="Khabar home" className="masthead">khabar<i aria-hidden="true" /></a>;

@@ -1,4 +1,4 @@
-import {offersView} from '../../shared/investigation-content.js';
+import {offersView} from '../../../../../shared/investigation-content.js';
 import {escape, icon, sourceLink, storyLink} from './markup.js';
 import {timeline} from './timeline.js';
 import {perspectives} from './perspectives.js';

@@ -1,5 +1,5 @@
 import {escape} from './markup.js';
-import {perspectiveGroups} from '../../shared/investigation-content.js';
+import {perspectiveGroups} from '../../../../../shared/investigation-content.js';
 import {reportStar} from './report-star.js';
 
 export function perspectives(story) {

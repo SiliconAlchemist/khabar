@@ -1,7 +1,7 @@
 import { extname, relative, resolve, sep } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { reviewedImage } from '../web/shared/image-credits.js';
+import { reviewedImage } from '../shared/image-credits.js';
 
 const publicDir = fileURLToPath(new URL('../web', import.meta.url));
 const assetTypes = new Map([
