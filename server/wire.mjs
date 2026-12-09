@@ -78,8 +78,8 @@ function readerBrief({metadata,snapshot,textId}) {
 }
 
 function publicItem({metadata,snapshot,...row}) {
-  const {title,publisher,language,publishedAt,image}=JSON.parse(metadata);
-  return {...row,title,publisher,language,publishedAt,image:image ?? defaultImage(row.url,row.kind),
+  const {title,publisher,author,language,publishedAt,image}=JSON.parse(metadata);
+  return {...row,title,publisher,author,language,publishedAt,image:image ?? defaultImage(row.url,row.kind),
     hasSummary:Boolean(readerBrief({metadata,snapshot,textId:row.textId}))};
 }
 

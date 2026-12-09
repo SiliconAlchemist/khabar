@@ -1,8 +1,12 @@
 import {build} from 'esbuild-wasm';
-import {copyFile} from 'node:fs/promises';
+
 await build({
-  stdin: {contents: '@import "@astryxdesign/theme-stone/theme.css"; @import "@fontsource-variable/bodoni-moda/standard.css";', loader:'css',resolveDir:process.cwd()},
-  outfile:'web/ui/stone.css', bundle:true,minify:true,loader:{'.woff2':'file'},assetNames:'fonts/[name]'
+  entryPoints:{reader:'web/reader/app.jsx'},
+  outdir:'web/ui', bundle:true, format:'esm', minify:true, target:'es2022',
+  define:{'process.env.NODE_ENV':'"production"'},
+  logLevel:'info'
 });
-await copyFile('node_modules/@fontsource-variable/bodoni-moda/LICENSE','web/ui/fonts/LICENSE-Bodoni');
-await build({entryPoints:['web/pages/investigation/atlas.js'],outfile:'web/ui/atlas.js',bundle:true,format:'esm',minify:true});
+await build({
+  stdin:{contents:'@import "@astryxdesign/core/reset.css"; @import "@astryxdesign/core/astryx.css";',loader:'css',resolveDir:process.cwd()},
+  outfile:'web/ui/reader.css',bundle:true,minify:true,logLevel:'info'
+});

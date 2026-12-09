@@ -2,7 +2,7 @@
 
 Khabar is an English-language news reader for young adults aged 18 to 29. Editors look for reporting that explains decisions readers face about education, work, housing and life online, alongside major events in India and around the world.
 
-Khabar opens to a scrollable home feed of articles, Instagram posts, videos and editorial stories. Switch between All, Watch and Read. Editorial stories also include timelines, perspectives and source material. Bookmarks, likes, notes and reading history stay in the current browser.
+Khabar opens to a scrollable home feed of articles, Instagram posts, videos and editorial stories. Choose For you or Latest, filter by format and topic, or open Discover to search. Follow journalists and developing stories from the reader. Timelines, perspectives, primary sources and claim assessments use the published edition. Reader profiles, follows, bookmarks and comments stay in the current browser.
 
 The [backend design](docs/backend-plan.md) maps the current implementation to source discovery, Instagram contributions, evidence review and versioned publication.
 
@@ -20,14 +20,15 @@ npm.cmd run build:ui
 npm.cmd start
 ```
 
-Open [Khabar](http://127.0.0.1:4181/). The Node server serves the UI and API together. Changes to native browser modules and styles need a refresh. Rebuild after editing the atlas controller, packaged theme or fonts.
+Open [Khabar](http://127.0.0.1:4181/). The Node server serves the UI and API together. Rebuild after editing React components, then refresh the browser. Changes to the standalone reader stylesheet take effect on refresh.
 
 | Directory | Contents |
 | --- | --- |
-| `web/app.js` | Live entry, routing, reader state, Home feed and story shell |
-| `web/pages/investigation/` | Timeline, Perspectives, Sources and Fact Checks each have a named module. The shared shell is in `index.js`, report markup in `report-star.js`, and motion in `atlas.js`. |
+| `web/reader/` | React entry, navigation, feeds, profiles, settings and story views for the v2 reader |
+| `ui-mockups/khabar-ui-v2.pen` | Mobile and desktop design reference |
+| `web/pages/investigation/` | Shared source material and claim assessment renderers |
 | `web/pages/analysis/`, `creator/`, `wire/` (under `web/pages/`) | Analysis, creator desk and source reader |
-| `web/shared/`, `web/styles/` | Shared browser helpers, icons, typography and Stone theme roles |
+| `web/shared/`, `web/styles/` | Image credits, story availability helpers and reader design tokens |
 | `web/media/`, `web/fonts/` | Editorial assets and local typefaces |
 | `scripts/` | Build entry points for production UI and the Chocolate design preview |
 | `preview/` | Chocolate preview source, built with `npm.cmd run preview:chocolate` |
