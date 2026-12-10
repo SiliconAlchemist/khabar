@@ -1,5 +1,7 @@
 # Show Timeline and Perspectives when related coverage exists
 
+Historical implementation plan. See the [repository map](../README.md#open-the-app) for current paths.
+
 Implementation handoff for Sol Medium in `C:\Projects\khabar\fresh-start`.
 
 ## Reader behavior

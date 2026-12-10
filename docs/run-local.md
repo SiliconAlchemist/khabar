@@ -2,6 +2,8 @@
 
 Use PowerShell with Node 24.12 or newer. Python 3 on PATH is needed for publisher feeds and documents. Reading the bundled edition and source pack works without a provider account or model server.
 
+From the repository root, run `npm.cmd ci` and `npm.cmd run build:ui` before opening the reader or a saved edition. To run the software tests, use `npm.cmd test`.
+
 ## Run and compare automated editors
 
 Open a post marked **Read full article** or **Read summary** to read it in Khabar. Full articles retain the publisher's attribution and license. Summaries use the stored licensed text or a complete publicly readable article body from a configured publisher. A headline alone stays linked to the original.
@@ -11,7 +13,6 @@ Add `--summaries` to an ingestion to generate short reader summaries. To backfil
 Astra is the default editor for new `ingest` and `edit` runs. The Codex CLI uses your ChatGPT login and plan allowance. Each eligible report normally uses two model turns. To try it on the same frozen inputs as your local editors, run:
 
 ```powershell
-Set-Location C:\Projects\khabar\fresh-start
 codex login status
 node workers/khabar.mjs edit --from demo-qwen --run demo-astra --view
 ```
@@ -20,7 +21,7 @@ Use `node workers/khabar.mjs ingest --run daily-astra --view` for fresh sources.
 
 Astra also reviews up to 240 public headlines in one additional turn when the edition has eligible metadata-only reports from multiple publishers. It can group coverage, select dated reporting and label angles supported by the headlines. These timelines use publisher publication dates. The run saves this review in `headline-coverage.json` for reuse on resume and reports the number of published headline groups separately from full-text decisions.
 
-Run these commands from `C:\Projects\khabar\fresh-start`. Qwen uses the existing bundled Vulkan runtime when present. Inkling and Ministral use a compatible `llama serve` on PATH, or set `KHABAR_LLAMA_SERVER` to an installed server executable. Model installation checks the weight checksum and reuses verified copies. Optional `KHABAR_GPU_LAYERS` controls GPU offload.
+Run these commands from the repository root. Qwen looks for the bundled Vulkan runtime in `data/local-ai/` or the directory specified by `KHABAR_LOCAL_AI_DIR`. Inkling and Ministral use a compatible `llama serve` on PATH, or set `KHABAR_LLAMA_SERVER` to an installed server executable. Model installation checks the weight checksum and reuses verified copies. Optional `KHABAR_GPU_LAYERS` controls GPU offload.
 
 ```powershell
 node workers/khabar.mjs doctor
@@ -57,7 +58,6 @@ Add `--limit 2` to exercise two held-out cases per local track. The included v1 
 Run `bench export-astra --suite v1` to write the four packets. Submit each packet's system instruction and prompt in a fresh Astra session at standard speed. Save each reply as one JSON file with the packet's `id`, `digest` and the parsed `answer`. Run `bench import-astra --suite v1 --answers <directory>`, followed by `bench compare`. The reporter prints the results directory. The CLI uses no paid model credentials.
 
 ```powershell
-cd C:\Projects\khabar\fresh-start
 node workers/newsroom.mjs init
 node server.mjs
 ```

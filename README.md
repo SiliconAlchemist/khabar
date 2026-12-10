@@ -20,22 +20,21 @@ npm.cmd run build:ui
 npm.cmd start
 ```
 
-Open [Khabar](http://127.0.0.1:4181/). The Node server serves the UI and API together. Rebuild after editing React components, then refresh the browser. Changes to the standalone reader stylesheet take effect on refresh.
+Open [Khabar](http://127.0.0.1:4181/). The Node server serves the UI and API together. Run `npm.cmd run build:ui` after changing reader code, styles, or public assets, then refresh the browser. Run `npm.cmd test` to rebuild the reader and execute the test suite.
 
 | Directory | Contents |
 | --- | --- |
-| `web/reader/` | React entry, navigation, feeds, profiles, settings and story views for the v2 reader |
-| `ui-mockups/khabar-ui-v2.pen` | Mobile and desktop design reference |
-| `web/pages/investigation/` | Shared source material and claim assessment renderers |
-| `web/pages/analysis/`, `creator/`, `wire/` (under `web/pages/`) | Analysis, creator desk and source reader |
-| `web/shared/`, `web/styles/` | Image credits, story availability helpers and reader design tokens |
-| `web/media/`, `web/fonts/` | Editorial assets and local typefaces |
-| `scripts/` | Build entry points for production UI and the Chocolate design preview |
-| `preview/` | Chocolate preview source, built with `npm.cmd run preview:chocolate` |
-| `web/ui/`, `web/chocolate/` | Generated browser assets |
-| `server/` | HTTP routes, SQLite access, publication command and the seven-story seed edition |
-| `workers/` | Source collectors, corpus import and optional model extraction |
-| `data/` | Local SQLite database and runtime files, excluded from Git |
+| `web/src/app/` | React entry, navigation, reader state and route helpers |
+| `web/src/features/` | Feed, account, story investigations, wire, creator and analysis screens |
+| `web/src/components/`, `web/src/api/`, `web/src/styles/` | Reusable reader controls, reader HTTP client and authored CSS |
+| `web/public/` | HTML entry, media, fonts and icons copied into the reader build. Published images use the review records in `shared/image-credits.js`. |
+| `shared/` | Image credits and investigation rules used by the server and reader |
+| `design/khabar-ui-v2.pen` | Mobile and desktop design reference with adjacent assets |
+| `scripts/`, `preview/` | Build commands and Chocolate preview source |
+| `web/dist/`, `preview/dist/` | Generated reader and preview assets. Run `npm.cmd run preview:chocolate` to enable `/chocolate.html` on the reader server. |
+| `server/`, `workers/` | HTTP routes, SQLite access, edition publication, collection and editorial commands |
+| `bench/`, `test/` | Versioned editorial evaluation inputs and automated software tests |
+| `data/` | Local SQLite databases, saved runs and model files excluded from Git |
 
 For a phone on the same home network, start `node server.mjs --lan` and open the printed LAN URL for the PC’s Ethernet or Wi-Fi adapter. Stop the previous server on the same port first, or set `$env:PORT = '4183'` in a second PowerShell window. The Node server supplies both the UI and the published edition. The source-submission and analysis API is accessible from the PC.
 
@@ -85,17 +84,16 @@ Set `$env:KHABAR_LLM_PROFILE = 'inkling'` or `'qwen'` before launching the API o
 
 ## Run with the existing local Qwen model
 
-Start the model server in PowerShell using the assets already on this machine.
+From the repository root, start the Qwen server using its installed weights. The default model cache is `data/models/`. If your Qwen weights and Vulkan runtime live elsewhere, set `KHABAR_LOCAL_AI_DIR` to the full path of the directory containing the GGUF file and `llama-b12441-vulkan/`. The default bundle location is `data/local-ai/`.
 
 ```powershell
-$models = 'C:\Projects\khabar\khabar\data\local-ai'
-& "$models\llama-b12441-vulkan\llama-server.exe" -m "$models\qwen3-4b-instruct-2507-q4_k_m.gguf" --alias khabar-qwen --host 127.0.0.1 --port 8081 -ngl 99 -c 4096 -np 1
+node workers/khabar.mjs models serve qwen
 ```
 
-Start the API in a second terminal with Node 24.12 or newer.
+Start the API from the repository root in a second terminal.
 
 ```powershell
-cd C:\Projects\khabar\fresh-start
+$env:KHABAR_LLM_PROFILE = 'qwen'
 node server.mjs
 ```
 

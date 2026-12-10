@@ -15,7 +15,7 @@ Build and serve one new Khabar edition from a fresh poll of the configured publi
 ## Run once after the implementation passes
 
 ```powershell
-Set-Location C:\Projects\khabar\fresh-start
+# From the repository root
 codex login status
 $run = 'astra-clean-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
 node --env-file-if-exists=.env workers/khabar.mjs ingest --clean --editor astra --run $run --summaries --view

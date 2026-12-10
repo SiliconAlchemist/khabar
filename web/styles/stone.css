@@ -1,9 +1,0 @@
-html[data-astryx-theme="stone"] {
-  color-scheme:dark;
-  --paper:var(--color-background-body,#101018);--panel:var(--color-background-surface,#1b1b21);
-  --panel-hover:var(--color-background-card,#25252a);--ink:var(--color-text-primary,#eee);
-  --soft:var(--color-text-secondary,#ccc);--muted:var(--soft);--rule:var(--color-border,#45454c);
-  --red:var(--color-accent,#d4c7aa);--accent:var(--red);
-  --serif:"Bodoni Moda Variable",Didot,Georgia,serif;--sans:var(--font-family-body,system-ui,sans-serif);
-  font-optical-sizing:auto;
-}

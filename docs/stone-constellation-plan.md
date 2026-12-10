@@ -1,5 +1,7 @@
 # Khabar · Stone and stars
 
+Historical implementation plan. See the [repository map](../README.md#open-the-app) for current paths.
+
 ## Assignment for Astra Light
 
 Implement the mobile-first story experience in the live app at `C:\Projects\khabar\fresh-start`. Use Astryx Stone and a Didone editorial typeface. Deliver one complete path from Home through Perspectives or Timeline, into a report and back to the same position. Use the existing Noida workers’ protest story for art direction and ordinary published stories for the data contract. Shrikant will run the tests, inspect on devices and start the final server. Implement the build script and include the commands in your handoff.

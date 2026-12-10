@@ -1,5 +1,7 @@
 # Khabar's Timeline, Perspectives and Fact Check
 
+Historical implementation plan. See the [repository map](../README.md#open-the-app) for current paths.
+
 ## Architecture decision
 
 Build one story that readers can enter from any linked article, Short or Reel. Give Timeline, Perspectives and Fact Check their own questions, inputs, outputs and tests. Run all three as background jobs inside the existing Node and SQLite application. The same swappable local language model can draft for all three. Store results once per approved revision and serve that revision to Watch and Read.
