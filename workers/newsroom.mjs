@@ -20,13 +20,13 @@ const channels = ['johnnyharris','thenewsminute','Asianometry','dwnews','Fireshi
 const sites=JSON.parse(readFileSync(new URL('./publishers.json',import.meta.url),'utf8'));
 const execute=promisify(execFile);
 
-export function initialize(db, {seed = true} = {}) {
+export function initialize(db, {seed = true, sourcePack = true} = {}) {
   if (seed) seedEdition(db);
   return transaction(db,()=>{
     for (const handle of channels) register(db,'youtube',handle);
     for (const id of ['global-voices','pib']) register(db,'article',id);
     for (const site of sites) register(db,'web',site.publisher);
-    return loadSourcePack(db);
+    return sourcePack ? loadSourcePack(db) : null;
   });
 }
 

@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { localAiDir, profile } from './local-models.mjs';
 import { promisify } from 'node:util';
 import { modelConfig, localModels } from '../server/model-config.mjs';
 
@@ -31,9 +31,8 @@ function parse(content) {
 
 // The project's bundled Qwen Instruct weights use ChatML. Other model profiles use their own server template.
 async function bundledQwen(input) {
-  const root=fileURLToPath(new URL('../../khabar/data/local-ai/',import.meta.url));
-  const binary=join(root,'llama-b12441-vulkan','llama-completion.exe');
-  const weights=join(root,'qwen3-4b-instruct-2507-q4_k_m.gguf');
+  const binary=join(localAiDir,'llama-b12441-vulkan','llama-completion.exe');
+  const weights=profile('qwen').weights;
   if (process.platform!=='win32' || !existsSync(binary) || !existsSync(weights)) {
     throw Object.assign(new Error('Start the configured local model server to resume editorial work.'),{unavailable:true});
   }

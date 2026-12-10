@@ -15,8 +15,13 @@ export function timelineEvents(entries) {
 
 export function perspectiveGroups(entries = []) {
   const sides = new Map([['for','For'], ['against','Against'], ['conditional','Conditional'], ['unstated','Background']]);
-  const targets = Map.groupBy(entries.filter(view => normalize(view.target) && sides.has(view.stance)),
-    view => normalize(view.target));
+  const targets = new Map();
+  for (const view of entries) {
+    const target = normalize(view.target);
+    if (!target || !sides.has(view.stance)) continue;
+    if (!targets.has(target)) targets.set(target, []);
+    targets.get(target).push(view);
+  }
   const comparisons = new Set([...targets].filter(([, views]) =>
     views.some(view => view.stance === 'for') && views.some(view => view.stance === 'against')).map(([key]) => key));
   const groups = new Map();

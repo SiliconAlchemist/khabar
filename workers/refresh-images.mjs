@@ -4,10 +4,10 @@ import { collectSources } from '../server/catalog.mjs';
 import { defaultImage } from '../server/wire.mjs';
 
 // Restrict page visits to configured publishers inside the Python collector.
-function visitPages(rows) {
+export function visitPages(rows, operation='media') {
   return new Promise((resolve,reject)=>{
     const script=fileURLToPath(new URL('./collectors/listing.py',import.meta.url));
-    const child=spawn(process.env.KHABAR_PYTHON ?? 'python',['-X','utf8',script,'media'],{stdio:['pipe','pipe','pipe'],windowsHide:true,timeout:120000});
+    const child=spawn(process.env.KHABAR_PYTHON ?? 'python',['-X','utf8',script,operation],{stdio:['pipe','pipe','pipe'],windowsHide:true,timeout:120000});
     const chunks=[],errors=[];
     child.stdout.on('data',chunk=>chunks.push(chunk));
     child.stderr.on('data',chunk=>errors.push(chunk));

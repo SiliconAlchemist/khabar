@@ -1,0 +1,28 @@
+{
+  "name": "khabar",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "pretest": "npm run build:ui",
+    "test": "node --test",
+    "preview:chocolate": "node scripts/build-chocolate.mjs",
+    "build:ui": "node scripts/build-ui.mjs"
+  },
+  "dependencies": {
+    "@astryxdesign/cli": "^0.7.20",
+    "@astryxdesign/core": "^0.7.20",
+    "@astryxdesign/theme-chocolate": "^0.7.20",
+    "@astryxdesign/theme-neutral": "^0.7.20",
+    "@astryxdesign/theme-stone": "^0.7.20",
+    "@fontsource-variable/bodoni-moda": "^5.3.1",
+    "@stylexjs/stylex": "^0.19.2",
+    "motion": "^15.0.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "lucide-react": "1.88.0"
+  },
+  "devDependencies": {
+    "esbuild-wasm": "0.28.2"
+  }
+}

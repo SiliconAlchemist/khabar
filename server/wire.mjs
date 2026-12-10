@@ -64,12 +64,23 @@ export function loadSourcePack(db) {
   return ingestWire(db,missing);
 }
 
-const wireRows = `SELECT w.url,w.desk,w.format,w.seen AS discoveredAt,w.public_text_id AS textId,c.kind,c.metadata
+const readableSnapshot = `w.public_text_id=c.current_post_id AND NOT EXISTS (
+  SELECT 1 FROM grants g WHERE g.post_id=w.public_text_id AND
+  (g.excerpt=0 OR g.revoked IS NOT NULL OR g.expires<=unixepoch('subsec')*1000))`;
+const wireRows = `SELECT w.url,w.desk,w.format,w.seen AS discoveredAt,
+  CASE WHEN ${readableSnapshot} THEN w.public_text_id END AS textId,c.current_post_id AS snapshot,c.kind,c.metadata
   FROM wire w JOIN collected_sources c USING(url) WHERE json_extract(c.metadata,'$.language')='en'`;
 
-function publicItem({metadata,...row}) {
-  const {title,publisher,language,publishedAt,image}=JSON.parse(metadata);
-  return {...row,title,publisher,language,publishedAt,image:image ?? defaultImage(row.url,row.kind)};
+function readerBrief({metadata,snapshot,textId}) {
+  const {readerBrief:brief,title}=JSON.parse(metadata);
+  return brief && brief.title===title && brief.snapshot===snapshot && (!snapshot || textId===snapshot)
+    ? {text:brief.text,model:brief.model} : null;
+}
+
+function publicItem({metadata,snapshot,...row}) {
+  const {title,publisher,author,language,publishedAt,image}=JSON.parse(metadata);
+  return {...row,title,publisher,author,language,publishedAt,image:image ?? defaultImage(row.url,row.kind),
+    hasSummary:Boolean(readerBrief({metadata,snapshot,textId:row.textId}))};
 }
 
 export function wire(db,view,index = storyCoverage(db)) {
@@ -85,17 +96,19 @@ export function sourceReport(db,url) {
   const item={...publicItem(row), availability:coverage?.availability ?? noAvailability};
   const review=publishedReview(db,'source:'+url);
   const eligible=db.prepare('SELECT 1 FROM editorial_sources WHERE url=?').get(url);
-  return {item,article:item.textId ? wireText(db,item.textId,index) : null,coverage,review,
+  return {item,article:item.textId ? wireText(db,item.textId,index) : null,brief:readerBrief(row),coverage,review,
     editorialStatus:review ? 'published' : eligible ? 'pending' : 'metadata_only'};
 
 }
 
 export function wireText(db,id,index) {
   const row=db.prepare(`SELECT p.text,p.url,c.metadata FROM wire w JOIN posts p ON p.id=w.public_text_id
-    JOIN collected_sources c ON c.url=w.url WHERE w.public_text_id=? AND p.language='en' AND json_extract(c.metadata,'$.language')='en'`).get(id);
+    JOIN collected_sources c ON c.url=w.url WHERE w.public_text_id=? AND ${readableSnapshot}
+    AND p.language='en' AND json_extract(c.metadata,'$.language')='en'`).get(id);
   if (!row) return null;
   const {title,publisher,author,attribution,licenseUrl,licenseName,image}=JSON.parse(row.metadata);
   const availability = (index ?? storyCoverage(db)).forSource(row.url)?.availability ?? noAvailability;
-  return {text:row.text,url:row.url,title,publisher,author,attribution,licenseUrl,licenseName,image:image ?? defaultImage(row.url,'article'),availability};
+  return {text:row.text,url:row.url,title,publisher,author,attribution,licenseUrl,licenseName,image:image ?? defaultImage(row.url,'article'),availability,
+    brief:readerBrief({metadata:row.metadata,snapshot:id,textId:id})};
 }
 

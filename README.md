@@ -2,7 +2,7 @@
 
 Khabar is an English-language news reader for young adults aged 18 to 29. Editors look for reporting that explains decisions readers face about education, work, housing and life online, alongside major events in India and around the world.
 
-Khabar opens to a scrollable home feed of articles, Instagram posts, videos and editorial stories. Switch between All, Watch and Read. Editorial stories also include timelines, perspectives and source material. Bookmarks, likes, notes and reading history stay in the current browser.
+Khabar opens to a scrollable home feed of articles, Instagram posts, videos and editorial stories. Choose For you or Latest, filter by format and topic, or open Discover to search. Follow journalists and developing stories from the reader. Timelines, perspectives, primary sources and claim assessments use the published edition. Reader profiles, follows, bookmarks and comments stay in the current browser.
 
 The [backend design](docs/backend-plan.md) maps the current implementation to source discovery, Instagram contributions, evidence review and versioned publication.
 
@@ -12,14 +12,29 @@ Use the [local run and evaluation guide](docs/run-local.md) to open the imported
 
 ## Open the app
 
-Run `node server.mjs` with Node 24.12 or newer and open [Khabar](http://127.0.0.1:4181/). The server serves the browser app and API together. Reading the edition requires no build step, package installation or model.
+Use Node 24.12 or newer. From this checkout, run:
+
+```powershell
+npm.cmd ci
+npm.cmd run build:ui
+npm.cmd start
+```
+
+Open [Khabar](http://127.0.0.1:4181/). The Node server serves the UI and API together. Run `npm.cmd run build:ui` after changing reader code, styles, or public assets, then refresh the browser. Run `npm.cmd test` to rebuild the reader and execute the test suite.
 
 | Directory | Contents |
 | --- | --- |
-| `web/` | Feed, story reader, investigation views, reader state, styles and media |
-| `server/` | HTTP routes, SQLite access, publication command and the seven-story seed edition |
-| `workers/` | Source collectors, corpus import and optional model extraction |
-| `data/` | Local SQLite database and runtime files, excluded from Git |
+| `web/src/app/` | React entry, navigation, reader state and route helpers |
+| `web/src/features/` | Feed, account, story investigations, wire, creator and analysis screens |
+| `web/src/components/`, `web/src/api/`, `web/src/styles/` | Reusable reader controls, reader HTTP client and authored CSS |
+| `web/public/` | HTML entry, media, fonts and icons copied into the reader build. Published images use the review records in `shared/image-credits.js`. |
+| `shared/` | Image credits and investigation rules used by the server and reader |
+| `design/khabar-ui-v2.pen` | Mobile and desktop design reference with adjacent assets |
+| `scripts/`, `preview/` | Build commands and Chocolate preview source |
+| `web/dist/`, `preview/dist/` | Generated reader and preview assets. Run `npm.cmd run preview:chocolate` to enable `/chocolate.html` on the reader server. |
+| `server/`, `workers/` | HTTP routes, SQLite access, edition publication, collection and editorial commands |
+| `bench/`, `test/` | Versioned editorial evaluation inputs and automated software tests |
+| `data/` | Local SQLite databases, saved runs and model files excluded from Git |
 
 For a phone on the same home network, start `node server.mjs --lan` and open the printed LAN URL for the PC’s Ethernet or Wi-Fi adapter. Stop the previous server on the same port first, or set `$env:PORT = '4183'` in a second PowerShell window. The Node server supplies both the UI and the published edition. The source-submission and analysis API is accessible from the PC.
 
@@ -69,17 +84,16 @@ Set `$env:KHABAR_LLM_PROFILE = 'inkling'` or `'qwen'` before launching the API o
 
 ## Run with the existing local Qwen model
 
-Start the model server in PowerShell using the assets already on this machine.
+From the repository root, start the Qwen server using its installed weights. The default model cache is `data/models/`. If your Qwen weights and Vulkan runtime live elsewhere, set `KHABAR_LOCAL_AI_DIR` to the full path of the directory containing the GGUF file and `llama-b12441-vulkan/`. The default bundle location is `data/local-ai/`.
 
 ```powershell
-$models = 'C:\Projects\khabar\khabar\data\local-ai'
-& "$models\llama-b12441-vulkan\llama-server.exe" -m "$models\qwen3-4b-instruct-2507-q4_k_m.gguf" --alias khabar-qwen --host 127.0.0.1 --port 8081 -ngl 99 -c 4096 -np 1
+node workers/khabar.mjs models serve qwen
 ```
 
-Start the API in a second terminal with Node 24.12 or newer.
+Start the API from the repository root in a second terminal.
 
 ```powershell
-cd C:\Projects\khabar\fresh-start
+$env:KHABAR_LLM_PROFILE = 'qwen'
 node server.mjs
 ```
 

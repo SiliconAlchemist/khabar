@@ -1,3 +1,10 @@
 .env
 data/
 __pycache__/
+
+node_modules/
+web/chocolate/
+web/ui/
+/web/.build-*/
+/web/dist/
+/preview/dist/

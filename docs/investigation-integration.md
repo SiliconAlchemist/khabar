@@ -1,5 +1,7 @@
 # Khabar's Timeline, Perspectives and Fact Check
 
+Historical implementation plan. See the [repository map](../README.md#open-the-app) for current paths.
+
 ## Architecture decision
 
 Build one story that readers can enter from any linked article, Short or Reel. Give Timeline, Perspectives and Fact Check their own questions, inputs, outputs and tests. Run all three as background jobs inside the existing Node and SQLite application. The same swappable local language model can draft for all three. Store results once per approved revision and serve that revision to Watch and Read.
@@ -13,7 +15,7 @@ Use clustering where the question is similarity: which reports cover a developme
 | `server/editorial.mjs` ranks related sources by explicit links and word overlap, takes up to three, and selects passages. `workers/editor-model.mjs` asks one local model for events, angles and checks in a single response. | Keep this as the measured baseline. Cache extractions once per snapshot. Give event matching, angle selection and evidence retrieval separate candidate lists and job versions. |
 | `server/investigate.mjs` accepts up to 12 selected snapshots, splits the first 5,200 characters across sources and validates exact quoted spans. | Reuse the span validation. Retrieve relevant passages throughout each document, including appendices and the end of a transcript. |
 | `server/evidence.mjs` searches the English local corpus by keyword, optionally collects Brave result links, and validates citations and reporting origins during publication. | Treat web results as leads. Fetch and inspect the underlying record. Attach search status to the normalized claim and its version. Use the same evidence rules for automatic drafts and reviewed publication. |
-| `server/edition.mjs` publishes revisions and resolves a source URL to one story. `web/source-wire.js` can fall back to the report's publication or discovery timestamp and a single original-reporting entry. | Add explicit report-to-development membership. Retain a distinct report-history state. Count only evidenced events and angles in feed previews. Resolve citations for every visible section from the same revision. |
+| `server/edition.mjs` publishes revisions and resolves a source URL to one story. `web/pages/wire/index.js` can fall back to the report's publication or discovery timestamp and a single original-reporting entry. | Add explicit report-to-development membership. Retain a distinct report-history state. Count only evidenced events and angles in feed previews. Resolve citations for every visible section from the same revision. |
 
 ## What competitors and research contribute
 

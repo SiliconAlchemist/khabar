@@ -160,9 +160,10 @@ export function seedEdition(db) {
   db.exec('BEGIN IMMEDIATE');
   try {
     const seed = JSON.parse(readFileSync(new URL('./seed/edition.json', import.meta.url), 'utf8'));
+    const noida = JSON.parse(readFileSync(new URL('./seed/noida-workers-protest.json', import.meta.url), 'utf8'));
     if (!activeEdition(db)) {
       const rows = db.prepare('SELECT story FROM published_stories ORDER BY position DESC').all();
-      const stories = rows.length ? rows.map(row => JSON.parse(row.story)).filter(story => (story.language ?? 'en') === 'en') : seed;
+      const stories = rows.length ? rows.map(row => JSON.parse(row.story)).filter(story => (story.language ?? 'en') === 'en') : [...seed, noida];
       const ids = stories.map(story => approve(db,draft(db,story,'bootstrap',null).id,'bootstrap').id);
       activate(db,ids,'bootstrap',null);
     }
@@ -174,6 +175,14 @@ export function seedEdition(db) {
         publishStory(db,seed.find(story => story.id === 'delhi-air'));
       }
       db.prepare("INSERT INTO newsroom_meta VALUES('english-starter-edition','1')").run();
+    }
+    // Add the investigation to existing reader editions once. A previous revision
+    // may have been edited, withdrawn or intentionally left out of a later edition.
+    const currentNoida = findStory(db, noida.id);
+    const originalNoida = currentNoida && createHash('sha256').update(JSON.stringify(currentNoida)).digest('hex') ===
+      'cb73607f3f50535fe6505e4d2a4a7c32f16b431ed72370f91666f393c55610dc';
+    if (originalNoida || !db.prepare('SELECT 1 FROM revisions WHERE slug=? LIMIT 1').get(noida.id)) {
+      publishStory(db, noida);
     }
     db.exec('COMMIT');
   } catch (error) {

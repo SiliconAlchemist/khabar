@@ -7,7 +7,7 @@ Implementation handoff for Sol at medium reasoning effort. Prepared 1 December 2
 Deliver one PowerShell-friendly Node entry point, `workers/khabar.mjs`, in the `fresh-start` checkout. The commands here are the **required interface after implementation**. The existing newsroom, server and benchmark modules supply the underlying operations. Keep the reader server usable while the model is stopped or busy. The usual path has three commands after changing directory.
 
 ```powershell
-cd C:\Projects\khabar\fresh-start
+# From the repository root
 node workers/khabar.mjs models install qwen inkling ministral
 node workers/khabar.mjs ingest --editor qwen --run demo-qwen --view
 node workers/khabar.mjs bench --suite v1 --editors qwen,inkling,ministral

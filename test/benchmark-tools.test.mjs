@@ -2,6 +2,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeTools, editReport, splitPassages, validateDecision } from '../workers/editor-run.mjs';
 import { pairs } from '../workers/benchmark.mjs';
+import { readAstraAnswer } from '../workers/astra-replay.mjs';
+
+test('Astra accepts a completed JSON answer alongside CLI bookkeeping',()=>{
+  const result=readAstraAnswer([
+    {type:'item.completed',item:{type:'error',message:'retrying connection'}},
+    {type:'item.completed',item:{type:'todo_list',items:[]}},
+    {type:'item.completed',item:{type:'agent_message',text:'{"actions":[]}'}},
+    {type:'turn.completed'}
+  ]);
+  assert.deepEqual(result,{actions:[]});
+});
+
+test('Astra rejects tool attempts and unknown items even with a valid final answer',()=>{
+  const answer={type:'item.completed',item:{type:'agent_message',text:'{}'}};
+  for (const type of ['mcp_tool_call','command_execution','web_search','unrecognized']) {
+    assert.throws(()=>readAstraAnswer([{type:'item.started',item:{type}},answer,{type:'turn.completed'}]),
+      new RegExp(type));
+  }
+  assert.throws(()=>readAstraAnswer([answer,{type:'turn.failed'}]),/did not complete/);
+  assert.throws(()=>readAstraAnswer([{type:'turn.completed'}]),/invalid JSON/);
+});
 
 const record=(id,text,availableAt,origin=id)=>({id,text,availableAt,origin,title:id,url:'https://example.org/'+id});
 const oldest=record('old','Review notice. A decisive clause concerns blue permits.','2026-01-01');

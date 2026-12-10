@@ -2,13 +2,13 @@ import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, closeSync, openSync, existsSync } from 'node:fs';
 import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 export const root = fileURLToPath(new URL('../', import.meta.url));
 export const data = join(root, 'data');
-const legacy = join(root, '..', 'khabar', 'data', 'local-ai');
+export const localAiDir = resolve(process.env.KHABAR_LOCAL_AI_DIR || join(data, 'local-ai'));
 export const profiles = {
   qwen: { port: 8081, alias: 'khabar-qwen', file: 'qwen3-4b-instruct-2507-q4_k_m.gguf',
     repo: 'unsloth/Qwen3-4B-Instruct-2507-GGUF', remote: 'Qwen3-4B-Instruct-2507-Q4_K_M.gguf',
@@ -25,7 +25,7 @@ export function profile(name) {
   if (!Object.hasOwn(profiles, name)) throw Error('Choose qwen, inkling or ministral.');
   const p = profiles[name];
   const cached = join(data, 'models', p.file);
-  const existing = join(legacy, p.file);
+  const existing = join(localAiDir, p.file);
   return {...p, name, cached, weights: existsSync(cached) || !existsSync(existing) ? cached : existing,
     endpoint: 'http://127.0.0.1:'+p.port};
 }
@@ -77,7 +77,7 @@ export async function install(name) {
 
 function runtime(p) {
   if (process.env.KHABAR_LLAMA_SERVER) return [process.env.KHABAR_LLAMA_SERVER];
-  const bundled = join(legacy,'llama-b12441-vulkan','llama-server.exe');
+  const bundled = join(localAiDir,'llama-b12441-vulkan','llama-server.exe');
   if (p.name === 'qwen' && existsSync(bundled)) return [bundled];
   return ['llama','serve'];
 }
