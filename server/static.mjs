@@ -3,7 +3,9 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { reviewedImage } from '../shared/image-credits.js';
 
-const publicDir = fileURLToPath(new URL('../web', import.meta.url));
+const publicDir = fileURLToPath(new URL('../web/dist', import.meta.url));
+const previewDir = fileURLToPath(new URL('../preview/dist', import.meta.url));
+const previewFiles = new Set(['chocolate.html', 'chocolate/chocolate.js', 'chocolate/chocolate.css']);
 const assetTypes = new Map([
   ['.html', 'text/html; charset=utf-8'], ['.css', 'text/css; charset=utf-8'],
   ['.js', 'text/javascript; charset=utf-8'], ['.svg', 'image/svg+xml'],
@@ -16,9 +18,10 @@ export async function servePage(req, res) {
   const name = path === '/' ? 'index.html' : path.slice(1);
   const type = assetTypes.get(extname(name)) ?? (name === 'fonts/LICENSE_STIX' && 'text/plain');
   if (!type || !/^[\w./-]+$/.test(name)) return false;
-  const file = resolve(publicDir, name);
-  if (!file.startsWith(publicDir + sep)) return false;
-  const asset = '/' + relative(publicDir, file).split(sep).join('/');
+  const root = previewFiles.has(name) ? previewDir : publicDir;
+  const file = resolve(root, name);
+  if (!file.startsWith(root + sep)) return false;
+  const asset = '/' + relative(root, file).split(sep).join('/');
   if (/^\/media\//i.test(asset) && type.startsWith('image/') && !reviewedImage(asset)) return false;
   let bytes;
   try { bytes = await readFile(file); }

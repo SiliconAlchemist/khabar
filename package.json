@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
+    "pretest": "npm run build:ui",
     "test": "node --test",
     "preview:chocolate": "node scripts/build-chocolate.mjs",
     "build:ui": "node scripts/build-ui.mjs"

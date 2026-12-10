@@ -43,7 +43,10 @@ test('an active newsroom serves a newly published story and later corrections', 
   try {
     server.listen(socketPath);
     await once(server, 'listening');
-    assert.match((await get('/')).body, /app\.js/);
+    assert.match((await get('/')).body, /src="\/ui\/reader\.js"/);
+    for (const asset of ['/ui/reader.js', '/ui/reader.css', '/styles/reader.css', '/masthead.svg']) {
+      assert.equal((await get(asset)).status, 200, asset);
+    }
     assert.equal((await get('/server/seed/edition.json')).status, 404);
     assert.equal((await get('/api/feed', 'unrecognized:4181')).status, 403);
     const initial = (await json('/api/feed')).stories;
