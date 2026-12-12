@@ -159,20 +159,63 @@ export function Filters() {
 function SearchField({
   value
 }) {
-  const {
-    go
-  } = useReader();
+  const { go, route } = useReader();
   const [q, set] = useState(value);
   useEffect(() => set(value), [value]);
   return <form className="search-field" onSubmit={e => {
     e.preventDefault();
-    go('#search?q=' + encodeURIComponent(q.trim()), {
+    go(queryRoute('search', route.params, { q: q.trim() }), {
       replace: location.hash.startsWith('#search')
     });
   }}>
     <button aria-label="Search"><Search /></button>
     <input aria-label="Search stories, journalists and topics" type="search" placeholder="Stories, journalists, topics" value={q} onChange={e => set(e.target.value)} />
   </form>;
+}
+const resultTabs = [['all', 'All'], ['journalists', 'Journalists'], ['stories', 'Stories'], ['topics', 'Topics']];
+
+function SearchResults({ stories, journalists, publishers, topics, query, selected }) {
+  const { route, go, setViewer } = useReader();
+  const active = resultTabs.some(([key]) => key === selected) ? selected : 'all';
+  const term = query.trim().toLowerCase();
+  const groups = {
+    stories: stories.map(post => ({ type: 'stories', key: post.id, title: post.title, post })),
+    journalists: journalists.map(name => ({ type: 'journalists', key: name, title: name })),
+    topics: topics.map(name => ({ type: 'topics', key: name, title: name }))
+  };
+  // Prefer direct name or headline matches, then alternate types at the same rank.
+  const score = title => {
+    const value = title.toLowerCase();
+    if (!term) return 0;
+    if (value === term) return 3;
+    if (value.startsWith(term)) return 2;
+    return Number(value.includes(term));
+  };
+  const results = active === 'all'
+    ? Object.values(groups).flatMap(items => items.map((item, index) => ({ ...item, index, score: score(item.title) })))
+        .sort((a, b) => b.score - a.score || a.index - b.index)
+    : groups[active];
+  return <>
+    <Tabs label="Search result types" items={resultTabs} value={active}
+      choose={type => go(queryRoute('search', route.params, { type: type === 'all' ? '' : type }), { replace: true, keep: true })} />
+    <small role="status">{results.length} {results.length === 1 ? 'result' : 'results'}</small>
+    <section className="search-results" aria-label="Matching results">
+      {results.map(({ type, key, title, post }) => {
+        if (type === 'journalists') return <section className="person-row" key={'author:' + key}>
+          <a className="avatar" href={profileUrl(title)} aria-label={'View ' + title}>{initials(title)}</a>
+          <a href={profileUrl(title)}><strong>{title}</strong><small>{publishers.has(title) ? 'Publication' : 'Journalist'}</small></a>
+          <Follow name={title} />
+        </section>;
+        if (type === 'topics') return <Row key={'topic:' + key} href={'#discover?topic=' + encodeURIComponent(title)} title={title} detail="Topic" />;
+        return <article className="result" key={'post:' + key}>
+          <small>{post.item ? 'Report' : 'Story'} · {author(post)}</small>
+          <h3><a href={postUrl(post.id)} onClick={() => setViewer(stories)}>{title}</a></h3>
+          {post.summary && <p>{post.summary}</p>}
+        </article>;
+      })}
+    </section>
+    {!results.length && <Empty title={active === 'all' ? 'No matches' : 'No matching ' + active} href="#discover" link="Explore stories">Try a different journalist, topic or headline.</Empty>}
+  </>;
 }
 export function Discover() {
   const {
@@ -203,9 +246,12 @@ export function Discover() {
     })).catch(() => {});
     return () => abort.abort();
   }, [search, q]);
-  const results = search && deep?.q === q ? visible.filter(p => (matches.includes(p) || deep.ids.has(p.id)) && (!t || topic(p) === t)) : matches;
-  const matchingAuthors = new Set(matches.map(author));
-  const journalist = names.filter(n => textMatches(n) || matchingAuthors.has(n));
+  const textHits = new Set(matches.map(p => p.id));
+  const results = search && deep?.q === q
+    ? visible.filter(p => (!t || topic(p) === t) && (textHits.has(p.id) || deep.ids.has(p.id)))
+    : matches;
+  const matchingAuthors = new Set(results.map(author));
+  const journalist = names.filter(n => matchingAuthors.has(n) || (!t && textMatches(n)));
   const media = matches.filter(p => imageOf(p) || videoOf(p));
   const sections = unique([...(t ? [t] : []), ...topics]).slice(0, 4);
   return <section className="stack">
@@ -229,36 +275,8 @@ export function Discover() {
           {imageOf(p) && <small className="tile-credit">Photo · {imageOf(p).credit}</small>}
         </a>)}</section>
       {!media.length && <Empty title="No media in this topic" href={'#search?topic=' + encodeURIComponent(t)} link="Browse all reporting" />}
-    </> : <>
-      <p>{kind === 'journalists' ? journalist.length + ' journalists and publications' : results.length + ' matching posts'}</p>
-      {kind !== 'journalists' && results.some(p => !p.item) && <section>
-        <h2>Stories</h2>
-        {results.filter(p => !p.item).slice(0, 8).map(p => <Row key={p.id} href={postUrl(p.id, p.availability?.hasTimeline ? 'timeline' : 'post')} title={p.shortTitle || p.title} detail={topic(p)} />)}
-      </section>}
-      {journalist.length > 0 && <section>
-        <h2>Journalists & publications</h2>
-        {journalist.slice(0, kind ? journalist.length : 6).map(name => <section className="person-row" key={name}>
-          <a className="avatar" href={profileUrl(name)}>{initials(name)}</a>
-          <a href={profileUrl(name)}>{name}</a>
-          <Follow name={name} />
-        </section>)}
-      </section>}
-      {kind !== 'journalists' && <>
-        <section>
-          <h2>Topics</h2>
-          <nav className="chips">{topics.filter(textMatches).map(s => <a className="button" href={'#discover?topic=' + encodeURIComponent(s)} key={s}>{s}</a>)}</nav>
-        </section>
-        <section>
-          <h2>Reporting</h2>
-          {results.map(p => <article className="result" key={p.id}>
-            <small>{topic(p)} · {author(p)}</small>
-            <h3><a href={postUrl(p.id)} onClick={() => setViewer(results)}>{p.title}</a></h3>
-            {p.summary && <p>{p.summary}</p>}
-          </article>)}
-        </section>
-      </>}
-      {!results.length && !journalist.length && <Empty title="No matches" href="#discover" link="Explore stories">Try a different journalist, topic or headline.</Empty>}
-    </>}
+    </> : <SearchResults stories={results} journalists={journalist} publishers={new Set(visible.map(p => p.publisher))}
+      topics={topics.filter(name => (!t || name === t) && textMatches(name))} query={q} selected={kind} />}
   </section>;
 }
 export function Following({

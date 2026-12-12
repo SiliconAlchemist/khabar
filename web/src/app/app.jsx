@@ -412,7 +412,7 @@ function App() {
     <a className="skip" href="#main">Skip to content</a>
     <Navigation />
     <main ref={main} tabIndex={-1} id="main" className={wide ? 'layout wide' : 'layout'}>
-      <section className="main-column" key={route.path}>{!data ? error ? <Empty title="Couldn’t load the edition"><button onClick={() => retry(i => i + 1)}>Try again</button></Empty> : <section className="loading" role="status">Loading the edition…</section> : <Screen />}</section>
+      <section className="main-column" key={route.page === 'story' ? 'story/' + route.id : route.path}>{!data ? error ? <Empty title="Couldn’t load the edition"><button onClick={() => retry(i => i + 1)}>Try again</button></Empty> : <section className="loading" role="status">Loading the edition…</section> : <Screen />}</section>
       {!wide && <aside className="companion"><Companion /></aside>}
     </main>
     {sheet && <Sheet sheet={sheet} close={() => open(null)} />}

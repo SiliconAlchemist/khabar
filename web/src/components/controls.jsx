@@ -136,9 +136,7 @@ export function ContextLinks({
     </a>}
   </nav> : null;
 }
-export function Actions({
-  post
-}) {
+export function Actions({ post }) {
   const {
       user,
       update
@@ -172,7 +170,7 @@ export function Media({
   const holder = useRef(null),
     photo = imageOf(post),
     url = videoOf(post),
-    player = watch && url && mediaPlayer(url, user.settings);
+    player = reader && watch && url && mediaPlayer(url, user.settings);
   useEffect(() => {
     if (!player || !holder.current || !('IntersectionObserver' in window)) return;
     const observer = new IntersectionObserver(([entry]) => {
@@ -186,15 +184,18 @@ export function Media({
   const image = photo && !failed && <img src={photo.url} alt={photo.title} loading="lazy" referrerPolicy="no-referrer" onError={() => fail(true)} />;
   if (!image && !(watch && url)) return null;
   return <figure className={'media ' + (watch ? 'video' : '')} ref={holder}>
-    {playing && player ? player.native ? <video src={player.src} autoPlay playsInline muted={user.settings.muted} controls /> : <iframe title={post.video?.label || post.title} src={player.src} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /> : watch && url ? player ? <button className="cover play" onClick={() => play(true)} aria-label={'Play ' + post.title}>
+    {!reader ? <section className={watch && url ? 'cover play' : 'cover'}>{image}{watch && url && <CirclePlay aria-hidden="true" />}</section> : playing && player ? player.native ? <video src={player.src} autoPlay playsInline muted={user.settings.muted} controls /> : <iframe title={post.video?.label || post.title} src={player.src} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /> : watch && url ? player ? <button className="cover play" onClick={() => play(true)} aria-label={'Play ' + post.title}>
       {image}
       <CirclePlay />
-    </button> : <a className="cover play" href={safeLink(url)} target="_blank" rel="noreferrer">{image}<CirclePlay />Watch original</a> : reader ? <section className="cover">{image}</section> : <a className="cover" href={postUrl(post.id)}>{image}</a>}
-    {image && !playing && <figcaption>
-      {photo.url === post.photo?.url && post.photo.caption && <>{post.photo.caption} · </>}
-      <small className="credit-links" dangerouslySetInnerHTML={{
-        __html: imageCredit(photo)
-      }} />
+    </button> : <a className="cover play" href={safeLink(url)} target="_blank" rel="noreferrer">{image}<CirclePlay />Watch original</a> : <section className="cover">{image}</section>}
+    {image && !playing && <figcaption className={reader ? undefined : 'credit-overlay'}>
+      {reader ? <>
+        {photo.url === post.photo?.url && post.photo.caption && <>{post.photo.caption} · </>}
+        <small className="credit-links" dangerouslySetInnerHTML={{ __html: imageCredit(photo) }} />
+      </> : <details>
+        <summary aria-label={'Image credit and source: ' + photo.credit}>{photo.credit}</summary>
+        <small className="credit-links" dangerouslySetInnerHTML={{ __html: imageCredit(photo) }} />
+      </details>}
     </figcaption>}
   </figure>;
 }
@@ -203,13 +204,19 @@ export function Card({
   format
 }) {
   const watch = format === 'watch' || format !== 'read' && (post.item?.format === 'watch' || post.formats?.[0] === 'watch');
+  const availability = post.availability;
+  const context = [
+    availability?.hasTimeline && availability.timelineEventCount + ' events',
+    availability?.hasPerspectives && availability.perspectiveAngleCount + ' perspectives'
+  ].filter(Boolean).join(' · ');
   return <article className="feed-post">
     <Byline post={post} />
-    <h2><a href={postUrl(post.id)}>{post.title}</a></h2>
-    <Media post={post} watch={watch} />
-    {post.summary && <p>{post.summary}</p>}
-    <External href={post.url} />
-    <ContextLinks post={post} />
+    <section className="post-preview">
+      <h2><a className="post-open" href={postUrl(post.id)}>{post.title}</a></h2>
+      {context && <small className="context-counts">{context}</small>}
+      <Media post={post} watch={watch} />
+      {!imageOf(post) && !(watch && videoOf(post)) && post.summary && <p>{post.summary}</p>}
+    </section>
     <Actions post={post} />
   </article>;
 }

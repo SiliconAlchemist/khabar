@@ -1,5 +1,5 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowRight, BookOpen, Check, FileText, Landmark, MessageCircle, Plus, UsersRound } from 'lucide-react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown, ArrowRight, BookOpen, Check, Plus } from 'lucide-react';
 import { materialFigure } from './investigation/sources.js';
 import { factChecks } from './investigation/fact-checks.js';
 import { perspectiveGroups, timelineEvents, offersView } from '../../../../shared/investigation-content.js';
@@ -75,141 +75,108 @@ function Records({
     </section>}
   </section>;
 }
-function EventDetail({
-  item,
-  post
-}) {
-  const material = post.sources?.find(s => s.url === item.materialUrl);
-  const photo = eventImage(item, post);
-  const views = item.id ? (post.perspectives || []).filter(v => v.eventId === item.id) : [];
-  return <>
-    <p>{item.detail}</p>
-    {photo && <small className="image-credit" dangerouslySetInnerHTML={{
-      __html: imageCredit(photo)
-    }} />}
-    {views.length > 0 && <a href={postUrl(post.id, 'perspectives') + '?angle=' + encodeURIComponent(views[0].label)}>Compare reporting on this event →</a>}
+function reportEvent(post, events) {
+  const linkedView = post.perspectives?.find(view => view.url === post.url && view.eventId);
+  const cited = events.filter(event => event.url === postUrl(post.id) || post.url && event.url === post.url);
+  return events.find(event => linkedView && event.id === linkedView.eventId) ||
+    cited.find(event => event.date === String(post.date).slice(0, 10)) || cited.at(-1);
+}
+
+function relatesToEvent(entry, event) {
+  if (!event) return false;
+  return entry.eventId ? entry.eventId === event.id : Boolean(event.url && entry.url === event.url);
+}
+
+function EventDetail({ item, post, compare }) {
+  const material = post.sources?.find(source => source.url === item.materialUrl);
+  const photo = reviewedImage(item.image) || reviewedImage(material?.preview);
+  return <section className="event-expanded">
+    {item.detail && <p>{item.detail}</p>}
+    {photo && <figure>
+      <img loading="lazy" src={photo.url} alt={photo.title} />
+      <figcaption dangerouslySetInnerHTML={{ __html: imageCredit(photo) }} />
+    </figure>}
     <External href={item.url}>{item.publisher || 'Supporting report'}</External>
-    {material && <External href={material.url}>{material.title}</External>}
-  </>;
+    {material && material.url !== item.url && <External href={material.url}>{material.title}</External>}
+    {post.availability?.hasPerspectives && post.perspectives.some(entry => relatesToEvent(entry, item)) &&
+      <button onClick={compare}>Compare reporting on this event <ArrowRight /></button>}
+  </section>;
 }
-function eventImage(event, post) {
-  const source = post.sources?.find(s => s.url === (event.materialUrl || event.url));
-  return reviewedImage(event.image) || reviewedImage(source?.preview);
-}
-function Timeline({
-  post,
-  previous
-}) {
-  const {
-      route,
-      go
-    } = useReader(),
-    events = timelineEvents(post.timeline),
-    n = events.length;
+
+function Timeline({ post, events, active, previous, compare }) {
+  const { route, go } = useReader();
+  const selected = active || events[0];
+  const list = useRef(null);
   const requested = route.params.get('event');
-  const index = Math.max(0, events.findIndex(e => eventKey(e) === requested || e.id === requested));
-  const event = events[index],
-    start = Math.floor(index / 3) * 3;
-  const select = i => go(queryRoute(route.path, route.params, {
-    event: eventKey(events[i])
-  }), {
-    replace: true,
-    keep: true
-  });
-  const newAt = previous ? events.findIndex(e => !previous.includes(eventKey(e))) : -1;
+  const reveal = () => list.current?.querySelector('[data-current-event="true"] > button')?.scrollIntoView({ block: 'nearest' });
+  const select = event => {
+    const key = eventKey(event);
+    if (key === requested) reveal();
+    else go(queryRoute(route.path, route.params, { event: key }), { replace: true, keep: true });
+  };
   useEffect(() => {
-    if (!requested || !matchMedia('(max-width: 54rem)').matches) return;
-    document.querySelector('[data-current-event="true"]')?.scrollIntoView({
-      block: 'nearest'
-    });
-  }, [requested]);
-  if (!event) return <Empty title="No events available" />;
+    if (active && (requested || active !== events[0])) {
+      reveal();
+    }
+  }, [requested, active]);
+  if (!selected) return <Empty title="No events available" />;
+  const months = events.filter((event, index) => !index || event.date.slice(0, 7) !== events[index - 1].date.slice(0, 7));
+  const firstNew = previous && events.find(event => !previous.includes(eventKey(event)));
+  const publicationDates = (post.coverage?.editorial || post.editorial)?.basis === 'headlines';
   return <section className="timeline">
     <header className="spread">
-      <small className="eyebrow">{(post.coverage?.editorial || post.editorial)?.basis === 'headlines' ? 'Reports by publication date' : 'Chronological'} · {n} {(post.coverage?.editorial || post.editorial)?.basis === 'headlines' ? 'reports' : 'events'}</small>
-      <button onClick={() => select(n - 1)}>Jump to latest <ArrowDown /></button>
+      <small className="eyebrow">{events.length} {publicationDates ? 'reports by publication date' : 'events in chronological order'}</small>
+      <button onClick={() => select(events[events.length - 1])}>Jump to latest <ArrowDown /></button>
     </header>
-    <section className="event-map" aria-label="Chronological event map">
-      <svg viewBox="0 0 600 230" preserveAspectRatio="none" aria-hidden="true"><path d="M 0 76 C 120 40 170 80 300 143 S 485 56 600 76" /></svg>
-      {events.slice(start, start + 3).map((e, k) => {
-        const photo = eventImage(e, post);
-        return <button key={eventKey(e)} className={'event-node node-' + k} aria-pressed={start + k === index} onClick={() => select(start + k)}>
-        <b>{photo ? <img src={photo.url} alt={photo.title} title={photo.credit} /> : <FileText />}</b>
-        <small>{date(e.date)}</small>
-        <strong>{e.title}</strong>
-      </button>;
-      })}
-    </section>
-    <article className="selected-event" key={eventKey(event)}>
-      <small className="eyebrow">{date(event.date)} · Event {index + 1} of {n}</small>
-      <h2>{event.title}</h2>
-      <EventDetail item={event} post={post} />
-    </article>
-    <nav className="event-steps" aria-label="Browse events">
-      <button disabled={index === 0} onClick={() => select(index - 1)}>Previous event</button>
-      <button disabled={index === n - 1} onClick={() => select(index + 1)}>Next event <ArrowRight /></button>
-    </nav>
-    <ol className="event-list">{events.map((e, i) => <li key={eventKey(e)} data-current-event={i === index}>
-        {i === newAt && <small className="eyebrow">New since your last visit</small>}
-        <button aria-expanded={i === index} onClick={() => select(i)}>
-          <small>{date(e.date)}</small>
-          <strong>{e.title}</strong>
+    {months.length > 1 && <nav className="chips month-rail" aria-label="Jump to month">{months.map(event =>
+      <button key={event.date} aria-pressed={event.date.slice(0, 7) === selected.date.slice(0, 7)} onClick={() => select(event)}>
+        {date(event.date).split(' ').slice(1).join(' ')}
+      </button>)}</nav>}
+    <ol className="event-list" ref={list}>{events.map(event => {
+      const current = event === selected;
+      return <li key={eventKey(event)} data-current-event={current}>
+        {event === firstNew && <small className="eyebrow">New since your last visit</small>}
+        <button aria-expanded={current} onClick={() => select(event)}>
+          <small>{date(event.date)}</small>
+          <strong>{event.title}</strong>
         </button>
-        {i === index && <section className="event-expanded"><EventDetail item={e} post={post} /></section>}
-      </li>)}</ol>
+        {current && <EventDetail item={event} post={post} compare={() => compare(event)} />}
+      </li>;
+    })}</ol>
   </section>;
 }
-function Perspectives({
-  post
-}) {
-  const {
-      route,
-      go
-    } = useReader(),
-    groups = perspectiveGroups(post.perspectives);
-  const match = groups.findIndex(g => g.label === route.params.get('angle'));
-  const selected = match < 0 ? null : match;
-  const setSelected = i => go(queryRoute(route.path, route.params, {
-    angle: i === null ? '' : groups[i].label
-  }), {
-    replace: true,
-    keep: true
+
+function Perspectives({ post, active }) {
+  const { route, go } = useReader();
+  const groups = perspectiveGroups(post.perspectives);
+  const requested = route.params.get('angle');
+  const angle = groups.find(group => group.label === requested || group.entries.some(entry => entry.label === requested));
+  const related = groups.flatMap(group => {
+    const entries = group.entries.filter(entry => relatesToEvent(entry, active) || entry.url === post.url && !active);
+    return entries.length ? [{ ...group, entries }] : [];
   });
-  const icons = [UsersRound, Landmark, MessageCircle];
-  const list = selected === null ? groups : groups.filter((_, i) => i === selected);
-  const start = Math.floor((selected || 0) / 3) * 3,
-    visible = groups.slice(start, start + 3);
+  const focused = !angle && related.length > 0 && route.params.get('scope') !== 'all';
+  const visible = angle ? [angle] : focused ? related : groups;
+  const setScope = scope => go(queryRoute(route.path, route.params, { angle: '', scope }), { replace: true, keep: true });
   return <section className="angles">
-    <p>Different interpretations of the same development.</p>
-    <section className="constellation" aria-label="Map of reporting angles">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{visible.map((g, i) => <line key={g.label} x1="50" y1="49" x2={[16, 84, 50][i]} y2={[24, 24, 79][i]} />)}</svg>
-      <button className="map-center" onClick={() => setSelected(null)}>{post.shortTitle || post.coverage?.title || 'The shared story'}</button>
-      {visible.map((g, i) => {
-        const Glyph = icons[i];
-        return <button key={g.label} className={'angle-node angle-' + i} aria-pressed={selected === start + i} onClick={() => setSelected(selected === start + i ? null : start + i)}>
-        <b><Glyph /></b>
-        <small>{g.label}</small>
-      </button>;
-      })}
-    </section>
-    <nav className="chips" aria-label="Filter viewpoints">
-      <button aria-pressed={selected === null} onClick={() => setSelected(null)}>All views</button>
-      {groups.map((g, i) => <button key={g.label} aria-pressed={selected === i} onClick={() => setSelected(i)}>{g.label}</button>)}
-    </nav>
-    {list.map(g => <section key={g.label} className="angle-group">
-      <small className="eyebrow">{g.label}</small>
-      {g.entries.map((e, i) => <article key={i}>
-        <h2>{e.headline || e.label}</h2>
-        <small>{e.publisher}</small>
-        <p>{e.detail}</p>
-        <External href={e.url}>View supporting post</External>
+    {related.length > 0 && <nav className="chips" aria-label="Reporting scope">
+      <button aria-pressed={focused} onClick={() => setScope('')}>{active ? 'This event' : 'This post'}</button>
+      <button aria-pressed={!focused && !angle} onClick={() => setScope('all')}>Whole story</button>
+    </nav>}
+    {focused && active && <h2>{active.title}</h2>}
+    {angle && <button className="back" onClick={() => setScope('all')}>Show all perspectives</button>}
+    <section className="angle-comparison" aria-label="Reporting perspectives">{visible.map(group => <section key={group.label} className="angle-group">
+      <h2>{group.label}</h2>
+      {group.entries.map((entry, index) => <article key={index}>
+        <small>{[entry.publisher, date(entry.date)].filter(Boolean).join(' · ')}</small>
+        {entry.headline && entry.headline !== group.label && <h3>{entry.headline}</h3>}
+        {entry.detail && <p>{entry.detail}</p>}
+        <External href={entry.url}>Read supporting report</External>
       </article>)}
-    </section>)}
+    </section>)}</section>
   </section>;
 }
-function Report({
-  post
-}) {
+function Report({ post, children }) {
   const {
       origin,
       viewerIds,
@@ -233,12 +200,8 @@ function Report({
     if (Math.abs(dx) > 75 && Math.abs(dx) > Math.abs(dy) * 1.5) advance(dx < 0 ? 1 : -1);
     touch.current = null;
   }}>
-    <Back />
-    <Byline post={post} />
-    <small className="eyebrow">{topic(post)} · {videoOf(post) ? 'Watch & read' : 'Reporting'}</small>
-    <h1>{post.title}</h1>
+    {children}
     <Media key={post.id} post={post} watch={Boolean(videoOf(post))} reader />
-    <External href={post.url}>Read the original reporting</External>
     {post.summary && <p className="lead">{post.summary}</p>}
     {(article?.brief || post.brief)?.text && <section>
       <h2>Article summary</h2>
@@ -261,11 +224,11 @@ function Report({
       <h2>Claims in this report</h2>
       {post.assessments.map((assessment, i) => <a key={i} href={postUrl(post.id, 'fact-checks') + '?claim=' + i}>{assessment.claim} →</a>)}
     </section>}
+    <External href={post.url}>Read original reporting</External>
     <Actions post={post} />
     {(!post.item || post.coverage?.id) && <section className="wider">
       <small className="eyebrow">The wider story</small>
       <h2>{post.coverage?.title || post.shortTitle || post.title}</h2>
-      <ContextLinks post={post} />
       <FollowStory post={post} />
     </section>}
     <nav className="chips">
@@ -320,6 +283,9 @@ export function Story() {
     return () => controller.abort();
   }, [id, page, tries]);
   const post = result?.id === id && result?.page === page && result.post;
+  const events = useMemo(() => timelineEvents(post?.timeline), [post]);
+  const requested = route.params.get('event');
+  const active = post && (events.find(event => eventKey(event) === requested) || reportEvent(post, events));
   useEffect(() => {
     if (!post) return;
     update(s => ({
@@ -333,8 +299,9 @@ export function Story() {
   useEffect(() => {
     if (!post || view !== 'timeline' || !offersView(post.availability, 'timeline')) return;
     const key = post.coverage?.id || id,
-      keys = timelineEvents(post.timeline).map(eventKey);
-    previous.current = user.seen[key] || null;
+      keys = events.map(eventKey);
+    if (previous.current?.key === key) return;
+    previous.current = { key, seen: user.seen[key] || null };
     update(s => ({
       ...s,
       seen: {
@@ -351,12 +318,27 @@ export function Story() {
   }, [post, route.path]);
   if (result?.id === id && result?.error) return <Empty title={result.error.status === 404 ? 'Post unavailable' : 'Couldn’t load this post'}><button onClick={() => retry(n => n + 1)}>Try again</button></Empty>;
   if (!post) return <p role="status">Loading report…</p>;
-  if (page === 'article' || view === 'post' || !['timeline', 'perspectives', 'sources', 'fact-checks'].includes(view) || !offersView(post.availability, view)) return <Report post={post} />;
-  const storyId = post.coverage?.id || id,
-    storyTitle = post.coverage?.title || post.shortTitle || post.title;
-  const nav = [['timeline', 'Timeline'], ['perspectives', 'Perspectives']].filter(([v]) => offersView(post.availability, v));
-  const records = view === 'sources',
-    checks = view === 'fact-checks';
+  const storyId = post.coverage?.id || id;
+  const storyTitle = post.coverage?.title || post.shortTitle || post.title;
+  const nav = [['post', 'Story'], ['timeline', 'Timeline'], ['perspectives', 'Perspectives']]
+    .filter(([key]) => offersView(post.availability, key));
+  const records = view === 'sources', checks = view === 'fact-checks';
+  const current = nav.some(([key]) => key === view) ? view : 'post';
+  const choose = (next, event = active) => {
+    if (next === current) return;
+    const params = new URLSearchParams();
+    if (event) params.set('event', eventKey(event));
+    go(postUrl(id, next) + (params.size ? '?' + params : ''), { replace: true });
+  };
+  const header = <>
+    <Back fallback={current === 'post' ? '#home' : postUrl(id)} />
+    <Byline post={post} />
+    <small className="eyebrow">{topic(post)} · {videoOf(post) ? 'Watch & read' : 'Reporting'}</small>
+    <h1>{post.title}</h1>
+    {page === 'story' && nav.length > 1 &&
+      <Tabs label="Story views" items={nav} value={current} choose={choose} />}
+  </>;
+  if (page === 'article' || (!records && !checks && current === 'post')) return <Report post={post}>{header}</Report>;
   const claim = route.params.get('claim');
   const selectedCheck = claim !== null && /^\d+$/.test(claim) && post.assessments?.[Number(claim)];
   const assessment = selectedCheck ? {
@@ -364,23 +346,16 @@ export function Story() {
     assessments: [selectedCheck]
   } : post;
   return <section className="story-workspace">
-    <Back fallback={postUrl(id)} />
-    <small className="eyebrow">{records || checks ? storyTitle : 'Developing story'}</small>
-    <header className="spread">
-      <h1>{records ? 'Source material' : checks ? 'Claim assessment' : storyTitle}</h1>
-      {!records && !checks && <FollowStory post={post} />}
-    </header>
-    {!records && !checks && <>
-      <p>{post.summary} {post.date && <small>Updated {date(post.date)}</small>}</p>
-      <Tabs label="Story views" items={nav} value={view} choose={v => go(postUrl(id, v), {
-        replace: true
-      })} />
-    </>}
+    {records || checks ? <>
+      <Back fallback={postUrl(id)} />
+      <small className="eyebrow">{storyTitle}</small>
+      <h1>{records ? 'Source material' : 'Claim assessment'}</h1>
+    </> : header}
     <section className="story-columns">
       <section>
         {records ? <Records post={post} /> : checks ? <section className="checks" dangerouslySetInnerHTML={{
           __html: factChecks(assessment)
-        }} /> : view === 'timeline' ? <Timeline post={post} previous={previous.current} /> : <Perspectives post={post} />}
+        }} /> : view === 'timeline' ? <Timeline post={post} events={events} active={active} previous={previous.current?.seen} compare={event => choose('perspectives', event)} /> : <Perspectives post={post} active={active} />}
         {!records && !checks && <a className="button source-shortcut" href={postUrl(id, 'sources')}><BookOpen />Source material · {(post.sources || []).filter(s => s.kind !== 'Reporting').length} items</a>}
       </section>
       <aside className="companion">{records || checks ? <>
